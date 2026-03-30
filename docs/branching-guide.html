@@ -301,7 +301,8 @@
   <li><input type="checkbox" disabled> <strong>Backhaul Connectivity to Panorama</strong> &mdash; Direct Connect, ExpressRoute, VPN, or peering established</li>
   <li><input type="checkbox" disabled> <strong>Security Groups / NSGs / Firewall Rules</strong> &mdash; Panorama ports and management access configured (<a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>)</li>
   <li><input type="checkbox" disabled> <strong>AWS Marketplace Subscription</strong> &mdash; accepted for your license model</li>
-  <li><input type="checkbox" disabled> <strong>VM-Series AMI</strong> &mdash; identified for your region</li>
+  <li><input type="checkbox" disabled> <strong>Azure Marketplace Subscription</strong> &mdash; accepted for your license model</li>
+  <li><input type="checkbox" disabled> <strong>VM-Series AMI / Image</strong> &mdash; identified for your region (AWS AMI or Azure VM image)</li>
   <li><input type="checkbox" disabled> <strong>Network Connectivity</strong> &mdash; management interface can reach Panorama and licensing servers</li>
 </ul>
 </div>
@@ -442,6 +443,34 @@
   <tr><td>BYOL</td><td><code>6njl1pau431dv1qxipg63mvah</code></td></tr>
   <tr><td>Bundle 1 (PAYG)</td><td><code>e9yfvyj3uag5uo5j2hjikv74n</code></td></tr>
   <tr><td>Bundle 2 (PAYG)</td><td><code>hd44w1chf26uv4p52cdynb2o</code></td></tr>
+</table>
+
+<h3>Accept Azure Marketplace Subscription</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure">About the VM-Series Firewall on Azure</a></p>
+<p>Accept terms via Azure CLI (one-time per subscription per plan):</p>
+<pre><code># BYOL
+az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan byol
+
+# Bundle 1 (PAYG)
+az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan bundle1
+
+# Bundle 2 (PAYG)
+az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan bundle2</code></pre>
+<p>Check status: <code>az vm image terms show --publisher paloaltonetworksgx --offer vmseries-flex --plan byol</code></p>
+
+<h3>Discover the VM-Series Azure Image</h3>
+<pre><code># List all available VM-Series images
+az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --all --output table
+
+# List versions for a specific SKU
+az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol --all --output table</code></pre>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>Publisher</td><td><code>paloaltonetworksgx</code></td></tr>
+  <tr><td>Offer</td><td><code>vmseries-flex</code></td></tr>
+  <tr><td>BYOL SKU</td><td><code>byol</code></td></tr>
+  <tr><td>Bundle 1 SKU</td><td><code>bundle1</code></td></tr>
+  <tr><td>Bundle 2 SKU</td><td><code>bundle2</code></td></tr>
 </table>
 
 <h3>Network Requirements</h3>

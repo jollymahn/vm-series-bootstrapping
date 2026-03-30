@@ -19,7 +19,8 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 - [ ] **Backhaul Connectivity to Panorama** — Direct Connect, ExpressRoute, VPN, or peering established
 - [ ] **Security Groups / NSGs / Firewall Rules** — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
 - [ ] **AWS Marketplace Subscription** — accepted for your license model
-- [ ] **VM-Series AMI** — identified for your region
+- [ ] **Azure Marketplace Subscription** — accepted for your license model
+- [ ] **VM-Series AMI / Image** — identified for your region (AWS AMI or Azure VM image)
 - [ ] **Network Connectivity** — management interface can reach Panorama and licensing servers
 
 ---
@@ -207,7 +208,92 @@ Common product codes:
 | Bundle 1 (PAYG) | `e9yfvyj3uag5uo5j2hjikv74n` |
 | Bundle 2 (PAYG) | `hd44w1chf26uv4p52cdynb2o` |
 
-### 11. Ensure Network Connectivity
+### 11. Accept the Azure Marketplace Subscription
+
+> **Palo Alto Docs:** [About the VM-Series Firewall on Azure](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure)
+
+You must accept the Azure Marketplace terms before deploying VM-Series instances. This is a one-time action per Azure subscription per offer/plan combination.
+
+Accept the terms via Azure CLI:
+
+```bash
+# Accept terms for BYOL
+az vm image terms accept \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --plan byol
+
+# Accept terms for PAYG (Bundle 1)
+az vm image terms accept \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --plan bundle1
+
+# Accept terms for PAYG (Bundle 2)
+az vm image terms accept \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --plan bundle2
+```
+
+To check if terms are already accepted:
+
+```bash
+az vm image terms show \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --plan byol
+```
+
+### 12. Discover the VM-Series Azure Image
+
+List available VM-Series images in the Azure Marketplace:
+
+```bash
+# List all available VM-Series offers
+az vm image list \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --all \
+  --output table
+
+# List available SKUs/plans for the vmseries-flex offer
+az vm image list-skus \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --location eastus \
+  --output table
+
+# List available versions for a specific SKU (e.g., byol)
+az vm image list \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --sku byol \
+  --all \
+  --output table
+
+# Show details of a specific image version
+az vm image show \
+  --publisher paloaltonetworksgx \
+  --offer vmseries-flex \
+  --sku byol \
+  --version 11.1.4 \
+  --location eastus
+```
+
+Common Azure Marketplace values:
+
+| Field | Value |
+|---|---|
+| Publisher | `paloaltonetworksgx` |
+| Offer | `vmseries-flex` |
+| BYOL SKU | `byol` |
+| Bundle 1 SKU | `bundle1` |
+| Bundle 2 SKU | `bundle2` |
+
+> **Note:** The `vmseries-flex` offer supports Software NGFW credits. For legacy model-based licensing, the offer may be `vmseries1` — check with your Palo Alto account team if unsure.
+
+### 13. Ensure Network Connectivity
 
 The firewall management interface needs:
 - Outbound HTTPS (443) to Panorama (if using Panorama-managed bootstrap)

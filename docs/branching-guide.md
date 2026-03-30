@@ -19,7 +19,8 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 - [ ] **Backhaul Connectivity to Panorama** — Direct Connect, ExpressRoute, VPN, or peering established
 - [ ] **Security Groups / NSGs / Firewall Rules** — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
 - [ ] **AWS Marketplace Subscription** — accepted for your license model
-- [ ] **VM-Series AMI** — identified for your region
+- [ ] **Azure Marketplace Subscription** — accepted for your license model
+- [ ] **VM-Series AMI / Image** — identified for your region (AWS AMI or Azure VM image)
 - [ ] **Network Connectivity** — management interface can reach Panorama and licensing servers
 
 ---
@@ -153,6 +154,37 @@ aws ec2 describe-images \
 ```
 
 Product codes: BYOL = `6njl1pau431dv1qxipg63mvah` | Bundle 1 = `e9yfvyj3uag5uo5j2hjikv74n` | Bundle 2 = `hd44w1chf26uv4p52cdynb2o`
+
+### Accept Azure Marketplace Subscription
+
+> **Palo Alto Docs:** [About the VM-Series Firewall on Azure](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure)
+
+Accept the terms via Azure CLI (one-time per subscription per plan):
+
+```bash
+# BYOL
+az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan byol
+
+# Bundle 1 (PAYG)
+az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan bundle1
+
+# Bundle 2 (PAYG)
+az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan bundle2
+```
+
+Check status: `az vm image terms show --publisher paloaltonetworksgx --offer vmseries-flex --plan byol`
+
+### Discover the VM-Series Azure Image
+
+```bash
+# List all available VM-Series images
+az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --all --output table
+
+# List versions for a specific SKU
+az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol --all --output table
+```
+
+Marketplace values: Publisher = `paloaltonetworksgx` | Offer = `vmseries-flex` | SKUs = `byol`, `bundle1`, `bundle2`
 
 ### Network Requirements
 
