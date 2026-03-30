@@ -233,22 +233,22 @@
 
 <div class="note">
 <ul style="list-style: none; padding-left: 0;">
-  <li><input type="checkbox" disabled> <strong>Software NGFW Credit Pool</strong> &mdash; activated and funded (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits">Activate Credits</a>)</li>
-  <li><input type="checkbox" disabled> <strong>Deployment Profile</strong> &mdash; created with auth code (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series">Create a Deployment Profile</a>)</li>
-  <li><input type="checkbox" disabled> <strong>Device Group</strong> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups">Manage Device Groups</a>)</li>
-  <li><input type="checkbox" disabled> <strong>Template Stack</strong> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks">Manage Templates and Template Stacks</a>)</li>
-  <li><input type="checkbox" disabled> <strong>Auth Code</strong> &mdash; obtained for bootstrap definitions (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a>)</li>
-  <li><input type="checkbox" disabled> <strong>Auto-Registration PIN ID &amp; PIN Value</strong> &mdash; generated for device certificates (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall">Install a Device Certificate</a>)</li>
-  <li><input type="checkbox" disabled> <strong>Backhaul Connectivity to Panorama</strong> &mdash; Direct Connect, ExpressRoute, VPN, or peering established</li>
-  <li><input type="checkbox" disabled> <strong>Security Groups / NSGs / Firewall Rules</strong> &mdash; Panorama ports and management access configured (<a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>)</li>
-  <li><input type="checkbox" disabled> <strong>AWS Marketplace Subscription</strong> &mdash; accepted for your license model</li>
-  <li><input type="checkbox" disabled> <strong>Azure Marketplace Subscription</strong> &mdash; accepted for your license model</li>
-  <li><input type="checkbox" disabled> <strong>VM-Series AMI / Image</strong> &mdash; identified for your region (AWS AMI or Azure VM image)</li>
-  <li><input type="checkbox" disabled> <strong>Network Connectivity</strong> &mdash; management interface can reach Panorama and licensing servers</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-credit-pool"><strong>Software NGFW Credit Pool</strong></a> &mdash; activated and funded (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits">Activate Credits</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-deployment-profile"><strong>Deployment Profile</strong></a> &mdash; created with auth code (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series">Create a Deployment Profile</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-device-group"><strong>Device Group</strong></a> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups">Manage Device Groups</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-template-stack"><strong>Template Stack</strong></a> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks">Manage Templates and Template Stacks</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-auth-code"><strong>Auth Code</strong></a> &mdash; obtained for bootstrap definitions (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-pin"><strong>Auto-Registration PIN ID &amp; PIN Value</strong></a> &mdash; generated for device certificates (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall">Install a Device Certificate</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-backhaul"><strong>Backhaul Connectivity to Panorama</strong></a> &mdash; Direct Connect, ExpressRoute, VPN, or peering established</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-sg"><strong>Security Groups / NSGs / Firewall Rules</strong></a> &mdash; Panorama ports and management access configured (<a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-aws-marketplace"><strong>AWS Marketplace Subscription</strong></a> &mdash; accepted for your license model</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-azure-marketplace"><strong>Azure Marketplace Subscription</strong></a> &mdash; accepted for your license model</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-aws-ami"><strong>VM-Series AMI / Image</strong></a> &mdash; identified for your region (<a href="#prereq-azure-image">Azure Images</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-network"><strong>Network Connectivity</strong></a> &mdash; management interface can reach Panorama and licensing servers</li>
 </ul>
 </div>
 
-<h3>1.1 Activate Software NGFW Credits</h3>
+<h3 id="prereq-credit-pool">1.1 Activate Software NGFW Credits</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits">Activate Credits</a></p>
 <p>Before creating deployment profiles or licensing firewalls, you need an active credit pool.</p>
 <ol>
@@ -260,7 +260,7 @@
 </ol>
 <div class="note"><strong>Note:</strong> Credit pools are shared across your account. Each firewall deployment consumes credits based on the vCPU count and subscriptions defined in the deployment profile.</div>
 
-<h3>1.2 Create a Deployment Profile</h3>
+<h3 id="prereq-deployment-profile">1.2 Create a Deployment Profile</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series">Create a Deployment Profile</a> | <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a></p>
 <p>The deployment profile defines the firewall model, vCPU allocation, and subscriptions that each bootstrapped firewall will receive.</p>
 <ol>
@@ -280,7 +280,7 @@
 </ol>
 <p>To manage existing profiles: <strong>Assets &gt; Software NGFW Credits &gt; Deployment Profiles</strong>.</p>
 
-<h3>1.3 Create a Device Group on Panorama</h3>
+<h3 id="prereq-device-group">1.3 Create a Device Group on Panorama</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups">Manage Device Groups</a></p>
 <p>The Device Group holds security policies, objects, and rules pushed to managed firewalls.</p>
 <ol>
@@ -296,7 +296,7 @@
 </ol>
 <div class="warning"><strong>Important:</strong> The Device Group must exist on Panorama <em>before</em> the firewall attempts to bootstrap. If the firewall connects and cannot find its assigned Device Group, registration will fail.</div>
 
-<h3>1.4 Create a Template Stack on Panorama</h3>
+<h3 id="prereq-template-stack">1.4 Create a Template Stack on Panorama</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks">Manage Templates and Template Stacks</a></p>
 <p>The Template Stack holds network, device, and system-level configuration pushed to managed firewalls.</p>
 <ol>
@@ -311,7 +311,7 @@
   <li>Click <strong>OK</strong>, then <strong>Commit to Panorama</strong>.</li>
 </ol>
 
-<h3>1.5 Obtain the Auth Code for Bootstrap Definitions</h3>
+<h3 id="prereq-auth-code">1.5 Obtain the Auth Code for Bootstrap Definitions</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a></p>
 <p>The auth code links the deployment profile to the licensing plugin on Panorama.</p>
 <ol>
@@ -320,7 +320,7 @@
   <li>This code is entered when creating the Bootstrap Definition on Panorama (<strong>Panorama &gt; SW Firewall License &gt; Bootstrap Definitions</strong>).</li>
 </ol>
 
-<h3>1.6 Generate Auto-Registration PIN ID and PIN Value</h3>
+<h3 id="prereq-pin">1.6 Generate Auto-Registration PIN ID and PIN Value</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall">Install a Device Certificate on the VM-Series Firewall</a></p>
 <p>The PIN allows the VM-Series firewall to automatically pull a device certificate during initial boot. This is required for license activation and Panorama registration.</p>
 <ol>
@@ -337,7 +337,7 @@
 </ol>
 <div class="note"><strong>Note:</strong> Without a valid PIN, the firewall cannot fetch a device certificate and will fail to authenticate with the licensing infrastructure.</div>
 
-<h3>1.7 Establish Backhaul Connectivity to Panorama</h3>
+<h3 id="prereq-backhaul">1.7 Establish Backhaul Connectivity to Panorama</h3>
 <p>The firewall management interfaces must have a network path to Panorama. Establish one of the following based on where Panorama is hosted:</p>
 
 <h4>If Panorama is on-premises:</h4>
@@ -361,7 +361,7 @@
 
 <div class="warning"><strong>Important:</strong> Verify routing end-to-end. The firewall management subnet must have a route to the Panorama management IP, and Panorama must have a return route. Test with <code>nc -zv &lt;panorama-ip&gt; 3978</code> from an instance in the firewall management subnet before deploying.</div>
 
-<h3>1.8 Configure Security Groups / NSGs / Firewall Rules</h3>
+<h3 id="prereq-sg">1.8 Configure Security Groups / NSGs / Firewall Rules</h3>
 <p>Create security group (AWS), NSG (Azure), or firewall rules (GCP) for traffic between firewall management subnets and Panorama. Apply to <strong>all</strong> management subnets where firewalls will be deployed.</p>
 <p>For the full list of ports used by Panorama, see <a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>.</p>
 
@@ -383,10 +383,10 @@
 
 <div class="note"><strong>Note:</strong> Ensure the Panorama-side SGs/NSGs also allow inbound from firewall management subnets on ports 3978 and 28443. For auto-scaling environments, pre-configure rules on all subnets across availability zones.</div>
 
-<h3>1.9 Accept the AWS Marketplace Subscription</h3>
+<h3 id="prereq-aws-marketplace">1.9 Accept the AWS Marketplace Subscription</h3>
 <p>Visit the AWS Marketplace listing for your chosen license model. Click <strong>Continue to Subscribe</strong>, then <strong>Accept Terms</strong>. One-time per AWS account per product code.</p>
 
-<h3>1.10 Discover the VM-Series AMI</h3>
+<h3 id="prereq-aws-ami">1.10 Discover the VM-Series AMI</h3>
 <pre><code># List available VM-Series BYOL AMIs in us-west-2
 aws ec2 describe-images \
   --owners aws-marketplace \
@@ -403,7 +403,7 @@ aws ec2 describe-images \
   <tr><td>Bundle 2 (PAYG)</td><td><code>hd44w1chf26uv4p52cdynb2o</code></td></tr>
 </table>
 
-<h3>1.11 Accept the Azure Marketplace Subscription</h3>
+<h3 id="prereq-azure-marketplace">1.11 Accept the Azure Marketplace Subscription</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure">About the VM-Series Firewall on Azure</a></p>
 <p>Accept the Azure Marketplace terms before deploying VM-Series instances. One-time per Azure subscription per offer/plan combination.</p>
 
@@ -431,7 +431,7 @@ az vm image terms accept \
   --offer vmseries-flex \
   --plan byol</code></pre>
 
-<h3>1.12 Discover the VM-Series Azure Image</h3>
+<h3 id="prereq-azure-image">1.12 Discover the VM-Series Azure Image</h3>
 <pre><code># List all available VM-Series images
 az vm image list \
   --publisher paloaltonetworksgx \
@@ -465,7 +465,7 @@ az vm image list \
 
 <div class="note"><strong>Note:</strong> The <code>vmseries-flex</code> offer supports Software NGFW credits. For legacy model-based licensing, the offer may be <code>vmseries1</code> &mdash; check with your Palo Alto account team if unsure.</div>
 
-<h3>1.13 Network Connectivity</h3>
+<h3 id="prereq-network">1.13 Network Connectivity</h3>
 <p>The firewall management interface needs:</p>
 <ul>
   <li>Outbound HTTPS (443) to Panorama IP address(es)</li>
