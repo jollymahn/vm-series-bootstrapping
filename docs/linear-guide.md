@@ -10,14 +10,14 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 
 Complete all applicable items before bootstrapping. Each section includes setup instructions.
 
-- [ ] **Software NGFW Credit Pool** — activated and funded
-- [ ] **Deployment Profile** — created with auth code
-- [ ] **Device Group** — created on Panorama
-- [ ] **Template Stack** — created on Panorama
-- [ ] **Auth Code** — obtained for bootstrap definitions
-- [ ] **Auto-Registration PIN ID & PIN Value** — generated for device certificates
+- [ ] **Software NGFW Credit Pool** — activated and funded ([Activate Credits](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits))
+- [ ] **Deployment Profile** — created with auth code ([Create a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series))
+- [ ] **Device Group** — created on Panorama ([Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups))
+- [ ] **Template Stack** — created on Panorama ([Manage Templates and Template Stacks](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks))
+- [ ] **Auth Code** — obtained for bootstrap definitions ([Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile))
+- [ ] **Auto-Registration PIN ID & PIN Value** — generated for device certificates ([Install a Device Certificate](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall))
 - [ ] **Backhaul Connectivity to Panorama** — Direct Connect, ExpressRoute, VPN, or peering established
-- [ ] **Security Groups / NSGs / Firewall Rules** — Panorama ports and management access configured for all firewall management subnets
+- [ ] **Security Groups / NSGs / Firewall Rules** — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
 - [ ] **AWS Marketplace Subscription** — accepted for your license model
 - [ ] **VM-Series AMI** — identified for your region
 - [ ] **Network Connectivity** — management interface can reach Panorama and licensing servers
@@ -25,6 +25,8 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 ---
 
 ### 1. Activate Software NGFW Credits
+
+> **Palo Alto Docs:** [Activate Credits](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits)
 
 Before creating deployment profiles or licensing firewalls, you need an active credit pool.
 
@@ -37,6 +39,8 @@ Before creating deployment profiles or licensing firewalls, you need an active c
 > **Note:** Credit pools are shared across your account. Each firewall deployment consumes credits based on the vCPU count and subscriptions defined in the deployment profile.
 
 ### 2. Create a Deployment Profile
+
+> **Palo Alto Docs:** [Create a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series) | [Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile)
 
 The deployment profile defines the firewall model, vCPU allocation, and subscriptions that each bootstrapped firewall will receive.
 
@@ -55,6 +59,8 @@ To manage existing profiles, go to **Assets > Software NGFW Credits > Deployment
 
 ### 3. Create a Device Group on Panorama
 
+> **Palo Alto Docs:** [Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups)
+
 The Device Group holds security policies, objects, and rules that are pushed to managed firewalls.
 
 1. Log in to Panorama.
@@ -69,6 +75,8 @@ The Device Group holds security policies, objects, and rules that are pushed to 
 > **Important:** The Device Group must exist on Panorama *before* the firewall attempts to bootstrap. If the firewall connects and cannot find its assigned Device Group, registration will fail.
 
 ### 4. Create a Template Stack on Panorama
+
+> **Palo Alto Docs:** [Manage Templates and Template Stacks](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks)
 
 The Template Stack holds network, device, and system-level configuration that is pushed to managed firewalls.
 
@@ -88,6 +96,8 @@ To create a base template:
 
 ### 5. Obtain the Auth Code for Bootstrap Definitions
 
+> **Palo Alto Docs:** [Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile)
+
 The auth code links the deployment profile to the licensing plugin on Panorama.
 
 1. In the Customer Support Portal, navigate to **Assets > Software NGFW Credits > Deployment Profiles**.
@@ -96,6 +106,8 @@ The auth code links the deployment profile to the licensing plugin on Panorama.
 4. This auth code is used when creating the Bootstrap Definition in Panorama (under **Panorama > SW Firewall License > Bootstrap Definitions**).
 
 ### 6. Generate Auto-Registration PIN ID and PIN Value
+
+> **Palo Alto Docs:** [Install a Device Certificate on the VM-Series Firewall](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall)
 
 The PIN ID and PIN value allow the VM-Series firewall to automatically pull a device certificate from the Palo Alto Networks licensing server. This is required for the firewall to communicate with Panorama and activate its license.
 

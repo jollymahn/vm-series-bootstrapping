@@ -292,14 +292,14 @@
 
 <div class="note">
 <ul style="list-style: none; padding-left: 0;">
-  <li><input type="checkbox" disabled> <strong>Software NGFW Credit Pool</strong> &mdash; activated and funded</li>
-  <li><input type="checkbox" disabled> <strong>Deployment Profile</strong> &mdash; created with auth code</li>
-  <li><input type="checkbox" disabled> <strong>Device Group</strong> &mdash; created on Panorama</li>
-  <li><input type="checkbox" disabled> <strong>Template Stack</strong> &mdash; created on Panorama</li>
-  <li><input type="checkbox" disabled> <strong>Auth Code</strong> &mdash; obtained for bootstrap definitions</li>
-  <li><input type="checkbox" disabled> <strong>Auto-Registration PIN ID &amp; PIN Value</strong> &mdash; generated for device certificates</li>
+  <li><input type="checkbox" disabled> <strong>Software NGFW Credit Pool</strong> &mdash; activated and funded (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits">Activate Credits</a>)</li>
+  <li><input type="checkbox" disabled> <strong>Deployment Profile</strong> &mdash; created with auth code (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series">Create a Deployment Profile</a>)</li>
+  <li><input type="checkbox" disabled> <strong>Device Group</strong> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups">Manage Device Groups</a>)</li>
+  <li><input type="checkbox" disabled> <strong>Template Stack</strong> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks">Manage Templates and Template Stacks</a>)</li>
+  <li><input type="checkbox" disabled> <strong>Auth Code</strong> &mdash; obtained for bootstrap definitions (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a>)</li>
+  <li><input type="checkbox" disabled> <strong>Auto-Registration PIN ID &amp; PIN Value</strong> &mdash; generated for device certificates (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall">Install a Device Certificate</a>)</li>
   <li><input type="checkbox" disabled> <strong>Backhaul Connectivity to Panorama</strong> &mdash; Direct Connect, ExpressRoute, VPN, or peering established</li>
-  <li><input type="checkbox" disabled> <strong>Security Groups / NSGs / Firewall Rules</strong> &mdash; Panorama ports and management access configured for all firewall management subnets</li>
+  <li><input type="checkbox" disabled> <strong>Security Groups / NSGs / Firewall Rules</strong> &mdash; Panorama ports and management access configured (<a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>)</li>
   <li><input type="checkbox" disabled> <strong>AWS Marketplace Subscription</strong> &mdash; accepted for your license model</li>
   <li><input type="checkbox" disabled> <strong>VM-Series AMI</strong> &mdash; identified for your region</li>
   <li><input type="checkbox" disabled> <strong>Network Connectivity</strong> &mdash; management interface can reach Panorama and licensing servers</li>
@@ -307,6 +307,7 @@
 </div>
 
 <h3>Activate Software NGFW Credits</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits">Activate Credits</a></p>
 <ol>
   <li>Log in to the <a href="https://support.paloaltonetworks.com">Customer Support Portal</a>.</li>
   <li>Go to <strong>Assets &gt; Software NGFW Credits</strong>.</li>
@@ -316,6 +317,7 @@
 <div class="note"><strong>Note:</strong> Credits are shared across your account. Each firewall consumes credits based on vCPU count and subscriptions in its deployment profile.</div>
 
 <h3>Create a Deployment Profile</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series">Create a Deployment Profile</a> | <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a></p>
 <ol>
   <li>In the CSP, go to <strong>Assets &gt; Software NGFW Credits</strong> and select your credit pool.</li>
   <li>Click <strong>Create Deployment Profile</strong> and configure:
@@ -331,6 +333,7 @@
 </ol>
 
 <h3>Create a Device Group on Panorama</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups">Manage Device Groups</a></p>
 <ol>
   <li>Log in to Panorama and go to <strong>Panorama &gt; Device Groups</strong>.</li>
   <li>Click <strong>Add</strong>:
@@ -341,6 +344,7 @@
 <div class="warning"><strong>Important:</strong> The Device Group must exist <em>before</em> the firewall bootstraps. If the firewall cannot find its assigned DG, registration fails.</div>
 
 <h3>Create a Template Stack on Panorama</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks">Manage Templates and Template Stacks</a></p>
 <ol>
   <li>In Panorama, go to <strong>Panorama &gt; Templates</strong>.</li>
   <li>Create a base template first (if none exist): click <strong>Add</strong>, name it (e.g., <code>TPL-BASE-AWS</code>), click <strong>OK</strong>.</li>
@@ -354,6 +358,7 @@
 </ol>
 
 <h3>Obtain the Auth Code for Bootstrap Definitions</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a></p>
 <ol>
   <li>In the CSP, go to <strong>Assets &gt; Software NGFW Credits &gt; Deployment Profiles</strong>.</li>
   <li>Locate your deployment profile and copy the <strong>Auth Code</strong>.</li>
@@ -361,6 +366,7 @@
 </ol>
 
 <h3>Generate Auto-Registration PIN ID and PIN Value</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall">Install a Device Certificate on the VM-Series Firewall</a></p>
 <p>The PIN allows the firewall to pull a device certificate during initial boot, required for license activation and Panorama registration.</p>
 <ol>
   <li>In the CSP, go to <strong>Products &gt; VM-Series Auth-Codes</strong> (or <strong>Assets &gt; VM-Series Deployment</strong>).</li>
