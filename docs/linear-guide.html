@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VM-Series Bootstrap Guide (AWS) -- Linear</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a2e;
+    --accent: #fa6400;
+    --accent-light: #fff3eb;
+    --border: #e0e0e0;
+    --code-bg: #f5f5f7;
+    --code-border: #d1d1d6;
+    --section-bg: #fafafa;
+    --success: #34a853;
+    --warning: #f9ab00;
+    --error: #ea4335;
+    --info: #4285f4;
+    --preferred-bg: #e8f5e9;
+    --preferred-border: #4caf50;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'Fira Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font-sans);
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--fg);
+  }
+  .subtitle {
+    color: #666;
+    font-size: 1.05rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 1rem;
+  }
+  .scope-note {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+    padding: 0.75rem 1rem;
+    margin-bottom: 2rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.95rem;
+  }
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-top: 3rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-top: 1.75rem;
+    margin-bottom: 0.75rem;
+  }
+  h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  p { margin-bottom: 1rem; }
+  ul, ol {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+  }
+  li { margin-bottom: 0.35rem; }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 3px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+  }
+  th, td {
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+    border: 1px solid var(--border);
+  }
+  th {
+    background: var(--code-bg);
+    font-weight: 600;
+  }
+  tr:nth-child(even) { background: var(--section-bg); }
+  .method-header {
+    padding: 1rem 1.25rem;
+    border-radius: 6px;
+    margin-bottom: 1.5rem;
+    border-left: 5px solid;
+  }
+  .method-preferred {
+    background: var(--preferred-bg);
+    border-color: var(--preferred-border);
+  }
+  .method-standard {
+    background: #e3f2fd;
+    border-color: #2196f3;
+  }
+  .method-header .badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #fff;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+  .badge-preferred { background: var(--preferred-border); }
+  .badge-standard { background: var(--info); }
+  .note {
+    background: #e8f4fd;
+    border-left: 4px solid var(--info);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.95rem;
+  }
+  .warning {
+    background: #fff8e1;
+    border-left: 4px solid var(--warning);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.95rem;
+  }
+  .danger {
+    background: #fce8e6;
+    border-left: 4px solid var(--error);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.95rem;
+  }
+  .toc {
+    background: var(--section-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .toc h3 { margin-top: 0; }
+  .toc ol { margin-bottom: 0; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  a { color: var(--accent); }
+  strong { font-weight: 600; }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+  }
+  .quick-ref {
+    background: var(--section-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem 1.5rem;
+    margin-top: 2rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>VM-Series Firewall Bootstrap Guide</h1>
+<p class="subtitle">Step-by-step instructions for bootstrapping Palo Alto Networks VM-Series firewalls on AWS</p>
+
+<div class="scope-note">
+  <strong>Scope:</strong> This guide covers AWS deployments. Azure and GCP guidance is planned for a future revision.
+</div>
+
+<nav class="toc">
+  <h3>Contents</h3>
+  <ol>
+    <li><a href="#prerequisites">Prerequisites</a></li>
+    <li><a href="#method1">Method 1: Panorama Licensing Plugin (Preferred)</a></li>
+    <li><a href="#method2">Method 2: Simple User Data Bootstrap</a></li>
+    <li><a href="#method3">Method 3: S3 Bootstrap (config + authcodes)</a></li>
+    <li><a href="#method4">Method 4: Full Bootstrap Package</a></li>
+    <li><a href="#scm">SCM Bootstrap Variant</a></li>
+    <li><a href="#reference">Parameter Reference</a></li>
+    <li><a href="#verification">Verification</a></li>
+    <li><a href="#troubleshooting">Troubleshooting</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="prerequisites">1. Prerequisites</h2>
+
+<h3>Discover the VM-Series AMI</h3>
+<pre><code># List available VM-Series BYOL AMIs in us-west-2
+aws ec2 describe-images \
+  --owners aws-marketplace \
+  --filters "Name=product-code,Values=6njl1pau431dv1qxipg63mvah" \
+             "Name=state,Values=available" \
+  --query 'Images | sort_by(@, &amp;CreationDate) | [-5:].{Name:Name, ImageId:ImageId, Created:CreationDate}' \
+  --output table \
+  --region us-west-2</code></pre>
+
+<table>
+  <tr><th>License Model</th><th>Product Code</th></tr>
+  <tr><td>BYOL</td><td><code>6njl1pau431dv1qxipg63mvah</code></td></tr>
+  <tr><td>Bundle 1 (PAYG)</td><td><code>e9yfvyj3uag5uo5j2hjikv74n</code></td></tr>
+  <tr><td>Bundle 2 (PAYG)</td><td><code>hd44w1chf26uv4p52cdynb2o</code></td></tr>
+</table>
+
+<h3>Accept AWS Marketplace Terms</h3>
+<p>Visit the AWS Marketplace listing for your chosen license model. Click <strong>Continue to Subscribe</strong>, then <strong>Accept Terms</strong>. This is a one-time action per account per product code.</p>
+
+<h3>Network Requirements</h3>
+<p>The firewall management interface needs:</p>
+<ul>
+  <li>Outbound HTTPS (443) to Panorama IP address(es)</li>
+  <li>Outbound HTTPS (443) to <code>updates.paloaltonetworks.com</code> (for traditional auth-code licensing)</li>
+  <li>DNS resolution capability</li>
+</ul>
+
+<h3>Gather Required Information</h3>
+<table>
+  <tr><th>Item</th><th>Where to Get It</th></tr>
+  <tr><td>Panorama IP(s)</td><td>Your Panorama deployment</td></tr>
+  <tr><td>Device Group + Template Stack</td><td>Panorama configuration</td></tr>
+  <tr><td>Auth code</td><td>Customer Support Portal</td></tr>
+  <tr><td>Auto-registration PIN</td><td>CSP &gt; Assets &gt; VM-Series Auth Codes</td></tr>
+  <tr><td>VM auth key (Methods 2-3)</td><td>Panorama CLI: <code>request bootstrap vm-auth-key generate lifetime 8760</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="method1">2. Method 1: Panorama Licensing Plugin</h2>
+
+<div class="method-header method-preferred">
+  <strong>Preferred Method</strong> <span class="badge badge-preferred">Recommended</span><br>
+  Best for auto-scaling, dynamic cloud environments, and production deployments. Panorama handles licensing automatically &mdash; licenses are allocated on connect and reclaimed on disconnect.
+</div>
+
+<h3>Step 1: Install the SW Firewall License Plugin on Panorama</h3>
+<ol>
+  <li>Log in to Panorama.</li>
+  <li>Navigate to <strong>Panorama &gt; Plugins</strong>.</li>
+  <li>Click <strong>Check Now</strong>, locate <code>sw_fw_license</code>, then <strong>Download</strong> and <strong>Install</strong>.</li>
+</ol>
+<p><strong>Requirements:</strong> Panorama 10.0.0+, VM-Series plugin 2.0.4+, PAN-OS 9.1.0+ on firewalls.</p>
+
+<h3>Step 2: Create a Bootstrap Definition</h3>
+<ol>
+  <li>Go to <strong>Panorama &gt; SW Firewall License &gt; Bootstrap Definitions</strong>.</li>
+  <li>Click <strong>Add</strong>, name the definition, and enter the auth code.</li>
+</ol>
+
+<h3>Step 3: Configure a License Manager</h3>
+<ol>
+  <li>Go to <strong>Panorama &gt; SW Firewall License &gt; License Managers</strong>.</li>
+  <li>Click <strong>Add</strong> and assign a <strong>Device Group</strong> and <strong>Template Stack</strong>.</li>
+  <li>Set the <strong>Auto Deactivate</strong> timer (1&ndash;24 hours, or &ldquo;Never&rdquo;).</li>
+  <li>Set the API key via CLI: <code>request license api-key set key &lt;key&gt;</code></li>
+</ol>
+
+<h3>Step 4: Get the Bootstrap Parameters</h3>
+<p>In the License Managers screen, click <strong>Show Bootstrap Parameters</strong> in the Action column. Copy the generated <code>auth-key</code> and <code>plugin-op-commands</code> values.</p>
+
+<h3>Step 5: Configure Terraform bootstrap_options</h3>
+<pre><code>bootstrap_options = {
+  mgmt-interface-swap                   = "enable"
+  plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
+  auth-key                              = "&lt;PANORAMA-GENERATED-AUTH-KEY&gt;"
+  panorama-server                       = "10.255.247.51"
+  panorama-server-2                     = "10.255.247.151"
+  dgname                                = "DG-COMBINED"
+  tplname                               = "STK-COMBINED-AZ-A"
+  dhcp-send-hostname                    = "yes"
+  dhcp-send-client-id                   = "yes"
+  dhcp-accept-server-hostname           = "yes"
+  dhcp-accept-server-domain             = "yes"
+  vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
+  vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
+}</code></pre>
+
+<div class="warning">
+  <strong>Important:</strong> <code>plugin-op-commands</code> must include <code>panorama-licensing-mode-on</code> as the first command. Do NOT include <code>authcodes</code> or <code>vm-auth-key</code> with this method.
+</div>
+
+<h3>Step 5 (Alternative): AWS User Data One-Liner</h3>
+<pre><code>mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=&lt;KEY&gt;;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<div class="note">No spaces around <code>=</code> signs. AWS supports semicolons or newlines as delimiters.</div>
+
+<!-- ============================================================ -->
+<h2 id="method2">3. Method 2: Simple User Data Bootstrap</h2>
+
+<div class="method-header method-standard">
+  <strong>Quick Deployment</strong> <span class="badge badge-standard">Standard</span><br>
+  Best for one-off deployments and dev/test. No S3 bucket or IAM role for bucket access needed.
+</div>
+
+<h3>Step 1: Generate a VM Auth Key on Panorama</h3>
+<pre><code>request bootstrap vm-auth-key generate lifetime 8760</code></pre>
+<p>Output: <code>VM auth key 755036225328715 generated. Expires at: 2026/03/30 12:00:00</code></p>
+<p>To view existing keys: <code>request bootstrap vm-auth-key show</code></p>
+<p>Key lifetime: 1&ndash;8760 hours (1 year max).</p>
+
+<h3>Step 2: Configure Terraform bootstrap_options</h3>
+<pre><code>bootstrap_options = {
+  mgmt-interface-swap                   = "enable"
+  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
+  authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
+  vm-auth-key                           = "&lt;YOUR-VM-AUTH-KEY&gt;"
+  panorama-server                       = "10.255.247.51"
+  panorama-server-2                     = "10.255.247.151"
+  dgname                                = "DG-COMBINED"
+  tplname                               = "STK-COMBINED-AZ-A"
+  dhcp-send-hostname                    = "yes"
+  dhcp-send-client-id                   = "yes"
+  dhcp-accept-server-hostname           = "yes"
+  dhcp-accept-server-domain             = "yes"
+  vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
+  vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
+}</code></pre>
+
+<div class="note">
+  <strong>Key differences from Method 1:</strong> No <code>panorama-licensing-mode-on</code> in plugin-op-commands. Uses <code>authcodes</code> + <code>vm-auth-key</code> instead of the plugin-generated <code>auth-key</code>.
+</div>
+
+<h3>Step 2 (Alternative): AWS User Data One-Liner</h3>
+<pre><code>mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;authcodes=D1234567;vm-auth-key=755036225328715;panorama-server=10.255.247.51;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="method3">4. Method 3: S3 Bootstrap (config + authcodes)</h2>
+
+<div class="method-header method-standard">
+  <strong>Storage-Based Bootstrap</strong> <span class="badge badge-standard">Standard</span><br>
+  Use when you need structured bootstrap files but do not need to bundle PAN-OS software or content updates.
+</div>
+
+<h3>Step 1: Create the S3 Bucket Structure</h3>
+<pre><code>s3://your-bootstrap-bucket/
+  config/
+    init-cfg.txt
+  content/          (empty -- required directory)
+  license/
+    authcodes
+  software/         (empty -- required directory)</code></pre>
+<p>All four directories must exist, even if empty.</p>
+
+<h3>Step 2: Create init-cfg.txt</h3>
+<pre><code>type=dhcp
+panorama-server=10.255.247.51
+panorama-server-2=10.255.247.151
+tplname=STK-COMBINED-AZ-A
+dgname=DG-COMBINED
+vm-auth-key=755036225328715
+hostname=fw-prod-01
+dns-primary=169.254.169.253
+vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814
+vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></pre>
+<div class="warning"><strong>Syntax rules:</strong> No spaces around <code>=</code>. One parameter per line. Use a plain text editor.</div>
+
+<h3>Step 3: Create the authcodes File</h3>
+<p>Place in <code>/license/authcodes</code>:</p>
+<pre><code>D1234567</code></pre>
+
+<h3>Step 4: Create an IAM Instance Profile</h3>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:GetObject", "s3:ListBucket"],
+    "Resource": [
+      "arn:aws:s3:::your-bootstrap-bucket",
+      "arn:aws:s3:::your-bootstrap-bucket/*"
+    ]
+  }]
+}</code></pre>
+
+<h3>Step 5: Point the Instance to the Bucket</h3>
+<p>Set user data to:</p>
+<pre><code>vmseries-bootstrap-aws-s3bucket=your-bootstrap-bucket</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="method4">5. Method 4: Full Bootstrap Package</h2>
+
+<div class="method-header method-standard">
+  <strong>Zero-Touch Deployment</strong> <span class="badge badge-standard">Standard</span><br>
+  Use for air-gapped deployments or when the firewall must boot fully configured with specific PAN-OS and content versions.
+</div>
+
+<h3>Step 1: Create the S3 Bucket Structure</h3>
+<pre><code>s3://your-bootstrap-bucket/
+  config/
+    init-cfg.txt
+    bootstrap.xml
+  content/
+    panupv2-all-contents-8776-8520
+  license/
+    authcodes
+  software/
+    PanOS_vm-11.1.4-h13
+  plugins/                               (optional)
+    PanGPS_vm-3.0.2</code></pre>
+
+<h3>Step 2: Create init-cfg.txt</h3>
+<p>Same format as Method 3. See the <a href="#reference">Parameter Reference</a> section.</p>
+
+<h3>Step 3: Create bootstrap.xml</h3>
+<ol>
+  <li>Log in to a reference VM-Series firewall with the desired configuration.</li>
+  <li>Navigate to <strong>Device &gt; Setup &gt; Operations</strong>.</li>
+  <li>Click <strong>Export named configuration snapshot</strong>, select <code>running-config.xml</code>.</li>
+  <li>Rename the downloaded file to exactly <code>bootstrap.xml</code> (case-sensitive).</li>
+  <li>Place in the <code>/config</code> directory alongside <code>init-cfg.txt</code>.</li>
+</ol>
+
+<h4>Example bootstrap.xml Structure</h4>
+<pre><code>&lt;?xml version="1.0"?&gt;
+&lt;config version="11.1.0" urldb="paloaltonetworks"&gt;
+  &lt;mgt-config&gt;
+    &lt;users&gt;
+      &lt;entry name="admin"&gt;
+        &lt;phash&gt;$5$rounds=5000$salt$hash&lt;/phash&gt;
+        &lt;permissions&gt;
+          &lt;role-based&gt;&lt;superuser&gt;yes&lt;/superuser&gt;&lt;/role-based&gt;
+        &lt;/permissions&gt;
+      &lt;/entry&gt;
+    &lt;/users&gt;
+  &lt;/mgt-config&gt;
+  &lt;devices&gt;
+    &lt;entry name="localhost.localdomain"&gt;
+      &lt;network&gt;
+        &lt;interface&gt;
+          &lt;ethernet&gt;
+            &lt;entry name="ethernet1/1"&gt;&lt;layer3/&gt;&lt;/entry&gt;
+          &lt;/ethernet&gt;
+        &lt;/interface&gt;
+      &lt;/network&gt;
+      &lt;deviceconfig&gt;
+        &lt;system&gt;&lt;hostname&gt;VM-Firewall&lt;/hostname&gt;&lt;/system&gt;
+      &lt;/deviceconfig&gt;
+    &lt;/entry&gt;
+  &lt;/devices&gt;
+&lt;/config&gt;</code></pre>
+
+<h3>Step 4: Add Software and Content Files</h3>
+<ul>
+  <li><strong>Software:</strong> Include ALL intermediate PAN-OS versions between the factory image and your target version.</li>
+  <li><strong>Content:</strong> Include the minimum content version required for the target PAN-OS. A version mismatch causes failure.</li>
+  <li><strong>Plugins:</strong> Optionally include a single VM-Series plugin image.</li>
+</ul>
+
+<h3>Step 5: IAM and Launch</h3>
+<p>Same as Method 3, Steps 4&ndash;5.</p>
+
+<!-- ============================================================ -->
+<h2 id="scm">6. SCM Bootstrap Variant</h2>
+
+<p>For PAN-OS 11.0 or higher, bootstrap the firewall to register with Strata Cloud Manager instead of on-premises Panorama.</p>
+
+<pre><code>bootstrap_options = {
+  mgmt-interface-swap                   = "enable"
+  panorama-server                       = "cloud"
+  dgname                                = "scm_folder_name"
+  dhcp-send-hostname                    = "yes"
+  dhcp-send-client-id                   = "yes"
+  dhcp-accept-server-hostname           = "yes"
+  dhcp-accept-server-domain             = "yes"
+  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable,advance-routing:enable"
+  vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
+  vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
+  authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
+}</code></pre>
+
+<div class="note">
+  Key differences: <code>panorama-server</code> is set to <code>"cloud"</code> (literal string, not an IP). <code>dgname</code> maps to the SCM folder name. No <code>tplname</code>, <code>auth-key</code>, or <code>vm-auth-key</code>.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="reference">7. Parameter Reference</h2>
+
+<h3>init-cfg.txt Parameters</h3>
+<table>
+  <tr><th>Parameter</th><th>Description</th><th>Required</th></tr>
+  <tr><td><code>type</code></td><td><code>dhcp</code> or <code>static</code></td><td>Yes</td></tr>
+  <tr><td><code>ip-address</code></td><td>Management IP (IPv4)</td><td>If static</td></tr>
+  <tr><td><code>netmask</code></td><td>Subnet mask</td><td>If static</td></tr>
+  <tr><td><code>default-gateway</code></td><td>Default gateway</td><td>If static</td></tr>
+  <tr><td><code>hostname</code></td><td>Firewall hostname</td><td>No</td></tr>
+  <tr><td><code>dns-primary</code></td><td>Primary DNS server</td><td>No</td></tr>
+  <tr><td><code>dns-secondary</code></td><td>Secondary DNS server</td><td>No</td></tr>
+  <tr><td><code>panorama-server</code></td><td>Primary Panorama IP or <code>cloud</code> for SCM</td><td>No</td></tr>
+  <tr><td><code>panorama-server-2</code></td><td>Secondary Panorama IP</td><td>No</td></tr>
+  <tr><td><code>tplname</code></td><td>Template Stack name</td><td>For Panorama</td></tr>
+  <tr><td><code>dgname</code></td><td>Device Group name</td><td>For Panorama</td></tr>
+  <tr><td><code>vm-auth-key</code></td><td>Manual VM auth key</td><td>Methods 2-3</td></tr>
+  <tr><td><code>auth-key</code></td><td>Plugin-generated key</td><td>Method 1</td></tr>
+  <tr><td><code>authcodes</code></td><td>License auth code</td><td>Methods 2-4</td></tr>
+  <tr><td><code>plugin-op-commands</code></td><td>Comma-separated commands</td><td>Varies</td></tr>
+  <tr><td><code>mgmt-interface-swap</code></td><td><code>enable</code> for GWLB setups</td><td>No</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>Registration PIN ID (UUID)</td><td>Recommended</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>Registration PIN value (hex)</td><td>Recommended</td></tr>
+  <tr><td><code>dhcp-send-hostname</code></td><td>Send hostname via DHCP</td><td>No</td></tr>
+  <tr><td><code>dhcp-send-client-id</code></td><td>Send client ID via DHCP</td><td>No</td></tr>
+  <tr><td><code>dhcp-accept-server-hostname</code></td><td>Accept DHCP-assigned hostname</td><td>No</td></tr>
+  <tr><td><code>dhcp-accept-server-domain</code></td><td>Accept DHCP-assigned domain</td><td>No</td></tr>
+</table>
+
+<h3>plugin-op-commands Values</h3>
+<table>
+  <tr><th>Command</th><th>Purpose</th></tr>
+  <tr><td><code>panorama-licensing-mode-on</code></td><td>Enable Panorama-based licensing (Method 1 only)</td></tr>
+  <tr><td><code>aws-gwlb-inspect:enable</code></td><td>AWS GWLB inspection mode</td></tr>
+  <tr><td><code>aws-gwlb-overlay-routing:enable</code></td><td>GWLB overlay routing</td></tr>
+  <tr><td><code>advance-routing:enable</code></td><td>Advanced routing (PAN-OS 11.0+)</td></tr>
+</table>
+
+<h3>DHCP Options</h3>
+<table>
+  <tr><th>Parameter</th><th>Value</th><th>Purpose</th></tr>
+  <tr><td><code>dhcp-send-hostname</code></td><td><code>yes</code></td><td>Sends hostname in DHCP requests</td></tr>
+  <tr><td><code>dhcp-send-client-id</code></td><td><code>yes</code></td><td>Sends client ID in DHCP requests</td></tr>
+  <tr><td><code>dhcp-accept-server-hostname</code></td><td><code>yes</code></td><td>Accepts DHCP-assigned hostname</td></tr>
+  <tr><td><code>dhcp-accept-server-domain</code></td><td><code>yes</code></td><td>Accepts DHCP-assigned domain</td></tr>
+</table>
+
+<h3>Auto-Registration PIN Fields</h3>
+<p>Obtained from the Palo Alto Networks Customer Support Portal under <strong>Assets &gt; VM-Series Auth Codes</strong>.</p>
+<table>
+  <tr><th>Parameter</th><th>Format</th></tr>
+  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>UUID (e.g., <code>81a75f2a-4de0-4f0e-959f-f31b5df06814</code>)</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>32-char hex string (e.g., <code>7059943c5565454db6b83cdcd305f338</code>)</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="verification">8. Verification</h2>
+
+<h3>CLI Commands</h3>
+<p>SSH into the firewall management interface:</p>
+<pre><code># System status and PAN-OS version
+show system info
+
+# Running configuration
+show config running
+
+# License status
+request license info
+
+# Panorama connection
+show panorama-status
+
+# Bootstrap log details
+debug logview component bts_details</code></pre>
+
+<h3>Panorama Verification</h3>
+<ol>
+  <li>Navigate to <strong>Panorama &gt; Managed Devices &gt; Summary</strong> and confirm the firewall appears.</li>
+  <li>Verify correct Device Group and Template Stack assignment.</li>
+  <li>For Method 1: check <strong>Panorama &gt; SW Firewall License &gt; License Managers</strong> to confirm license allocation.</li>
+  <li>Run on Panorama: <code>show plugins sw_fw_license panorama-api-requests</code></li>
+</ol>
+
+<h3>Success Criteria</h3>
+<ul>
+  <li><code>show system info</code> shows the expected hostname, PAN-OS version, and operational mode</li>
+  <li><code>request license info</code> shows all subscriptions as active</li>
+  <li>Firewall appears in Panorama under the correct Device Group and Template Stack</li>
+  <li>For Method 4: security policies from <code>bootstrap.xml</code> are enforced</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="troubleshooting">9. Troubleshooting</h2>
+
+<h3>Common Bootstrap Errors</h3>
+<table>
+  <tr><th>Error</th><th>Cause</th><th>Resolution</th></tr>
+  <tr><td><strong>Boot image error</strong></td><td>S3 bucket not found or IAM permissions wrong</td><td>Verify bucket exists and IAM role has <code>s3:GetObject</code> + <code>s3:ListBucket</code></td></tr>
+  <tr><td><strong>No bootstrap config file on external device</strong></td><td><code>init-cfg.txt</code> missing from <code>/config</code></td><td>Check directory structure; all 4 dirs must exist</td></tr>
+  <tr><td><strong>Bad or no parameters for mandatory networking</strong></td><td>Malformed <code>init-cfg.txt</code></td><td>Check for spaces around <code>=</code>, verify all required static IP fields</td></tr>
+  <tr><td><strong>Failed to install license key using authcode</strong></td><td>Invalid or expired auth code</td><td>Verify in the Customer Support Portal</td></tr>
+  <tr><td><strong>Failed content update commits</strong></td><td>Content version incompatible with PAN-OS</td><td>Use the minimum content version for target PAN-OS</td></tr>
+</table>
+
+<h3>Firewall Stuck at 192.168.1.1</h3>
+<p>Bootstrap failed and the firewall reverted to factory defaults. Common causes:</p>
+<ul>
+  <li><code>init-cfg.txt</code> has syntax errors (spaces around <code>=</code>)</li>
+  <li>S3 bucket unreachable (IAM, bucket policy, or network issue)</li>
+  <li>Required <code>type</code> parameter is missing</li>
+</ul>
+
+<h3>General Troubleshooting Steps</h3>
+<ol>
+  <li><strong>Read the bootstrap log:</strong> <code>debug logview component bts_details</code></li>
+  <li><strong>Test S3 access:</strong> Launch a test EC2 with the same IAM role, run <code>aws s3 ls s3://your-bucket/config/</code></li>
+  <li><strong>Validate init-cfg.txt:</strong> Check for BOM markers or Windows line endings with a hex editor</li>
+  <li><strong>Verify Panorama readiness:</strong> Device Group and Template Stack must exist before the firewall registers</li>
+  <li><strong>Check AWS system log:</strong> EC2 Console &gt; Instance &gt; Actions &gt; Monitor and troubleshoot &gt; Get system log</li>
+  <li><strong>Check VM auth key expiration:</strong> <code>request bootstrap vm-auth-key show</code></li>
+</ol>
+
+<div class="quick-ref">
+  <h3>Quick Reference: Which Method?</h3>
+  <table>
+    <tr><th>Scenario</th><th>Method</th></tr>
+    <tr><td>Auto-scaling, dynamic environments</td><td>Method 1 (Panorama licensing plugin)</td></tr>
+    <tr><td>One-off deployment, quick setup</td><td>Method 2 (User data with vm-auth-key + authcode)</td></tr>
+    <tr><td>Structured files, no software bundling</td><td>Method 3 (S3 with config + authcodes)</td></tr>
+    <tr><td>Air-gapped or fully self-contained</td><td>Method 4 (Full bootstrap package)</td></tr>
+    <tr><td>Strata Cloud Manager managed</td><td>SCM variant</td></tr>
+  </table>
+</div>
+
+</div>
+</body>
+</html>
