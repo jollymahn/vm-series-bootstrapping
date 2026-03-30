@@ -6,9 +6,171 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 
 ---
 
-## Prerequisites
+## Prerequisites Checklist
 
-### 1. Discover the VM-Series AMI
+Complete all applicable items before bootstrapping. Each section includes setup instructions.
+
+- [ ] **Software NGFW Credit Pool** — activated and funded
+- [ ] **Deployment Profile** — created with auth code
+- [ ] **Device Group** — created on Panorama
+- [ ] **Template Stack** — created on Panorama
+- [ ] **Auth Code** — obtained for bootstrap definitions
+- [ ] **Auto-Registration PIN ID & PIN Value** — generated for device certificates
+- [ ] **Backhaul Connectivity to Panorama** — Direct Connect, ExpressRoute, VPN, or peering established
+- [ ] **Security Groups / NSGs / Firewall Rules** — Panorama ports and management access configured for all firewall management subnets
+- [ ] **AWS Marketplace Subscription** — accepted for your license model
+- [ ] **VM-Series AMI** — identified for your region
+- [ ] **Network Connectivity** — management interface can reach Panorama and licensing servers
+
+---
+
+### 1. Activate Software NGFW Credits
+
+Before creating deployment profiles or licensing firewalls, you need an active credit pool.
+
+1. Log in to the [Palo Alto Networks Customer Support Portal](https://support.paloaltonetworks.com).
+2. Navigate to **Assets > Software NGFW Credits**.
+3. Locate your credit pool authorization code (provided in your purchase order).
+4. Click **Activate** and enter the auth code to fund the credit pool.
+5. Verify the credit pool shows available credits for your desired VM-Series model and subscription tier.
+
+> **Note:** Credit pools are shared across your account. Each firewall deployment consumes credits based on the vCPU count and subscriptions defined in the deployment profile.
+
+### 2. Create a Deployment Profile
+
+The deployment profile defines the firewall model, vCPU allocation, and subscriptions that each bootstrapped firewall will receive.
+
+1. In the Customer Support Portal, navigate to **Assets > Software NGFW Credits**.
+2. Select your credit pool and click **Create Deployment Profile**.
+3. Configure the profile:
+   - **Profile Name** — descriptive name (e.g., `aws-gwlb-prod`)
+   - **Firewall Model** — select the VM-Series model (e.g., VM-300, VM-500)
+   - **vCPU Count** — number of vCPUs to allocate
+   - **Subscriptions** — select Threat Prevention, WildFire, URL Filtering, DNS Security, etc.
+   - **Token Count** — number of firewalls this profile can license (set based on expected fleet size)
+4. Click **Create** to generate the deployment profile.
+5. Note the **auth code** generated for this profile — you will need it for the bootstrap definition on Panorama.
+
+To manage existing profiles, go to **Assets > Software NGFW Credits > Deployment Profiles**. You can edit token counts, modify subscriptions, or deactivate profiles.
+
+### 3. Create a Device Group on Panorama
+
+The Device Group holds security policies, objects, and rules that are pushed to managed firewalls.
+
+1. Log in to Panorama.
+2. Navigate to **Panorama > Device Groups**.
+3. Click **Add** and configure:
+   - **Name** — e.g., `DG-AWS-PROD` (this is the value used in `dgname`)
+   - **Description** — optional
+   - **Reference Templates** — leave empty for now (firewalls inherit from the Template Stack)
+4. Click **OK**.
+5. **Commit** the change to Panorama (**Commit > Commit to Panorama**).
+
+> **Important:** The Device Group must exist on Panorama *before* the firewall attempts to bootstrap. If the firewall connects and cannot find its assigned Device Group, registration will fail.
+
+### 4. Create a Template Stack on Panorama
+
+The Template Stack holds network, device, and system-level configuration that is pushed to managed firewalls.
+
+1. In Panorama, navigate to **Panorama > Templates**.
+2. Click **Add Stack** and configure:
+   - **Name** — e.g., `STK-AWS-PROD` (this is the value used in `tplname`)
+   - **Description** — optional
+   - **Templates** — add one or more templates to the stack (create a base template first if none exist)
+3. Click **OK**.
+4. **Commit** the change to Panorama.
+
+To create a base template:
+1. Click **Add** (not Add Stack) on the **Panorama > Templates** page.
+2. Name it (e.g., `TPL-BASE-AWS`) and click **OK**.
+3. Configure device/network settings within this template as needed.
+4. Add this template to your stack.
+
+### 5. Obtain the Auth Code for Bootstrap Definitions
+
+The auth code links the deployment profile to the licensing plugin on Panorama.
+
+1. In the Customer Support Portal, navigate to **Assets > Software NGFW Credits > Deployment Profiles**.
+2. Locate the deployment profile you created in step 2.
+3. Copy the **Auth Code** (format: `D1234567`).
+4. This auth code is used when creating the Bootstrap Definition in Panorama (under **Panorama > SW Firewall License > Bootstrap Definitions**).
+
+### 6. Generate Auto-Registration PIN ID and PIN Value
+
+The PIN ID and PIN value allow the VM-Series firewall to automatically pull a device certificate from the Palo Alto Networks licensing server. This is required for the firewall to communicate with Panorama and activate its license.
+
+1. Log in to the [Customer Support Portal](https://support.paloaltonetworks.com).
+2. Navigate to **Products > VM-Series Auth-Codes** (or **Assets > VM-Series Deployment**).
+3. Click **Generate OTP** (One-Time Password) or **Create Registration PIN**.
+4. The portal generates two values:
+   - **PIN ID** — a UUID format string (e.g., `81a75f2a-4de0-4f0e-959f-f31b5df06814`)
+   - **PIN Value** — a hex string (e.g., `7059943c5565454db6b83cdcd305f338`)
+5. Copy both values. These are used in the bootstrap parameters as:
+   - `vm-series-auto-registration-pin-id`
+   - `vm-series-auto-registration-pin-value`
+
+> **Note:** The PIN enables the firewall to fetch a device certificate during initial boot, which is required for license activation and Panorama registration. Without a valid PIN, the firewall cannot authenticate with the licensing infrastructure.
+
+### 7. Establish Backhaul Connectivity to Panorama
+
+The firewall management interfaces must have a network path to Panorama. If Panorama is on-premises, establish one of the following:
+
+- **AWS Direct Connect** — dedicated private connection from your data center to AWS
+- **Azure ExpressRoute** — private connection from your data center to Azure
+- **Point-to-Point VPN (IPsec)** — site-to-site VPN tunnel from your data center to the cloud VPC/VNet
+
+If Panorama is hosted in AWS, establish connectivity between the firewall VPC and the Panorama VPC:
+
+- **AWS Transit Gateway (TGW)** — attach both VPCs to a shared TGW and configure route tables
+- **VPC Peering** — create a direct peering connection between the firewall VPC and the Panorama VPC
+
+If Panorama is hosted in Azure:
+
+- **VNet Peering** — peer the firewall VNet with the Panorama VNet
+- **Azure Virtual WAN / vHub** — connect both VNets through a Virtual WAN hub
+
+> **Important:** Verify routing is in place end-to-end. The firewall management subnet must have a route to the Panorama management IP, and Panorama must have a return route to the firewall management subnet. Test with a simple connectivity check (e.g., `ping` or `nc -zv <panorama-ip> 3978`) from an instance in the firewall management subnet before deploying.
+
+### 8. Configure Security Groups / NSGs / Firewall Rules
+
+Create security group (AWS), NSG (Azure), or firewall rules (GCP) that allow the required traffic between the firewall management subnets and Panorama. These rules must be applied to **all** management subnets where firewalls will be deployed.
+
+> For the full list of ports used by Panorama, see [Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama).
+
+**Panorama Communication (required for all Panorama-managed methods):**
+
+| Direction | Protocol | Port | Source | Destination | Purpose |
+|---|---|---|---|---|---|
+| Outbound | TCP | 3978 | Firewall mgmt subnet(s) | Panorama IP(s) | Device registration and config sync |
+| Outbound | TCP | 28443 | Firewall mgmt subnet(s) | Panorama IP(s) | Panorama-to-device communication (PAN-OS 8.1+) |
+| Inbound | TCP | 3978 | Panorama IP(s) | Firewall mgmt subnet(s) | Panorama-initiated connections |
+| Inbound | TCP | 28443 | Panorama IP(s) | Firewall mgmt subnet(s) | Panorama-initiated connections |
+
+**Management Access (required for UI/SSH access to firewalls):**
+
+| Direction | Protocol | Port | Source | Destination | Purpose |
+|---|---|---|---|---|---|
+| Inbound | TCP | 443 | On-prem or cloud mgmt subnets | Firewall mgmt subnet(s) | Web UI (HTTPS) access |
+| Inbound | TCP | 22 | On-prem or cloud mgmt subnets | Firewall mgmt subnet(s) | SSH access |
+
+> **Note:** Apply these rules to every management subnet across all availability zones where firewalls will be deployed. If using auto-scaling, ensure new subnets are pre-configured with these rules. Also ensure the Panorama-side security groups/NSGs allow inbound traffic from the firewall management subnets on ports 3978 and 28443.
+
+### 9. Accept the AWS Marketplace Subscription
+
+You must accept the marketplace subscription before launching instances. This is a one-time action per AWS account per product code.
+
+Visit the AWS Marketplace listing for your chosen license model and click **Continue to Subscribe**, then **Accept Terms**.
+
+Alternatively, check subscription status via CLI:
+
+```bash
+aws marketplace-catalog list-entities \
+  --catalog AWSMarketplace \
+  --entity-type Offer \
+  --query 'EntitySummaryList[?starts_with(Name, `Palo Alto`)].{Name:Name, EntityId:EntityId}'
+```
+
+### 10. Discover the VM-Series AMI
 
 Find the latest VM-Series image for your region:
 
@@ -33,34 +195,12 @@ Common product codes:
 | Bundle 1 (PAYG) | `e9yfvyj3uag5uo5j2hjikv74n` |
 | Bundle 2 (PAYG) | `hd44w1chf26uv4p52cdynb2o` |
 
-### 2. Accept the AWS Marketplace Terms
-
-You must accept the marketplace subscription before launching instances. Visit the AWS Marketplace listing for your chosen license model and click **Continue to Subscribe**, then **Accept Terms**.
-
-Alternatively, use the CLI to check subscription status:
-
-```bash
-aws marketplace-catalog list-entities \
-  --catalog AWSMarketplace \
-  --entity-type Offer \
-  --query 'EntitySummaryList[?starts_with(Name, `Palo Alto`)].{Name:Name, EntityId:EntityId}'
-```
-
-### 3. Ensure Network Connectivity
+### 11. Ensure Network Connectivity
 
 The firewall management interface needs:
 - Outbound HTTPS (443) to Panorama (if using Panorama-managed bootstrap)
-- Outbound HTTPS (443) to the Palo Alto licensing server (`updates.paloaltonetworks.com`) for traditional auth-code licensing
+- Outbound HTTPS (443) to the Palo Alto licensing server (`updates.paloaltonetworks.com`) for license activation and device certificate retrieval
 - DNS resolution
-
-### 4. Gather Required Information
-
-Depending on your chosen method, collect:
-- Panorama IP address(es)
-- Device Group name and Template Stack name
-- Auth codes or VM auth key
-- Auto-registration PIN ID and PIN value (from the Customer Support Portal)
-- GWLB settings (if applicable)
 
 ---
 
