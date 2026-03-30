@@ -10,18 +10,19 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 
 Complete all applicable items before bootstrapping. Each section includes setup instructions.
 
-- [ ] [**Software NGFW Credit Pool**](#1-activate-software-ngfw-credits) — activated and funded ([Activate Credits](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits))
-- [ ] [**Deployment Profile**](#2-create-a-deployment-profile) — created with auth code ([Create a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series))
-- [ ] [**Device Group**](#3-create-a-device-group-on-panorama) — created on Panorama ([Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups))
-- [ ] [**Template Stack**](#4-create-a-template-stack-on-panorama) — created on Panorama ([Manage Templates and Template Stacks](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks))
-- [ ] [**Auth Code**](#5-obtain-the-auth-code-for-bootstrap-definitions) — obtained for bootstrap definitions ([Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile))
-- [ ] [**Auto-Registration PIN ID & PIN Value**](#6-generate-auto-registration-pin-id-and-pin-value) — generated for device certificates ([Install a Device Certificate](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall))
-- [ ] [**Backhaul Connectivity to Panorama**](#7-establish-backhaul-connectivity-to-panorama) — Direct Connect, ExpressRoute, VPN, or peering established
-- [ ] [**Security Groups / NSGs / Firewall Rules**](#8-configure-security-groups--nsgs--firewall-rules) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
-- [ ] [**AWS Marketplace Subscription**](#9-accept-the-aws-marketplace-subscription) — accepted for your license model
-- [ ] [**Azure Marketplace Subscription**](#11-accept-the-azure-marketplace-subscription) — accepted for your license model
-- [ ] [**VM-Series AMI / Image**](#10-discover-the-vm-series-ami) — identified for your region ([Azure Images](#12-discover-the-vm-series-azure-image))
-- [ ] [**Network Connectivity**](#13-ensure-network-connectivity) — management interface can reach Panorama and licensing servers
+1. [ ] [**Software NGFW Credit Pool**](#1-activate-software-ngfw-credits) — activated and funded ([Activate Credits](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/activate-credits))
+2. [ ] [**Deployment Profile**](#2-create-a-deployment-profile) — created with auth code ([Create a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/create-a-deployment-profile-vm-series))
+3. [ ] [**Device Group**](#3-create-a-device-group-on-panorama) — created on Panorama ([Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups))
+4. [ ] [**Template Stack**](#4-create-a-template-stack-on-panorama) — created on Panorama ([Manage Templates and Template Stacks](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks))
+5. [ ] [**Auth Code**](#5-obtain-the-auth-code-for-bootstrap-definitions) — obtained for bootstrap definitions ([Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile))
+6. [ ] [**Auto-Registration PIN ID & PIN Value**](#6-generate-auto-registration-pin-id-and-pin-value) — generated for device certificates ([Install a Device Certificate](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall))
+7. [ ] [**Backhaul Connectivity to Panorama**](#7-establish-backhaul-connectivity-to-panorama) — Direct Connect, ExpressRoute, VPN, or peering established
+8. [ ] [**Security Groups / NSGs / Firewall Rules**](#8-configure-security-groups--nsgs--firewall-rules) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
+9. [ ] [**AWS Marketplace Subscription**](#9-accept-the-aws-marketplace-subscription) — accepted for your license model
+10. [ ] [**Azure Marketplace Subscription**](#11-accept-the-azure-marketplace-subscription) — accepted for your license model
+11. [ ] [**VM-Series AMI (AWS)**](#10-discover-the-vm-series-ami) — identified for your region
+12. [ ] [**VM-Series Image (Azure)**](#12-discover-the-vm-series-azure-image) — identified for your region
+13. [ ] [**Network Connectivity**](#13-ensure-network-connectivity) — management interface can reach Panorama and licensing servers
 
 ---
 
