@@ -284,7 +284,7 @@ This is the recommended method for production and auto-scaling environments. Pan
 1. Go to **Panorama > SW Firewall License > Bootstrap Definitions**.
 2. Click **Add**.
 3. Enter a **Name** for the bootstrap definition (e.g., `bsd-aws-prod`).
-4. Enter the **Auth Code** from your deployment profile (format: `D1234567`).
+4. Enter the **Auth Code** from your [deployment profile](#create-a-deployment-profile) (format: `D1234567`).
 5. Optionally enter a **Description**.
 6. Click **OK**.
 
