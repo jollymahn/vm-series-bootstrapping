@@ -634,11 +634,15 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
 
 ### Step 3: Create the authcodes File
 
-Place a plain text file named `authcodes` in the `/license` directory containing one auth code per line:
+Place a plain text file named `authcodes` in the `/license/` directory containing one auth code per line:
+
+> **Important:** The file is named `authcodes` with **no file extension** -- not `authcodes.txt`, not `authcodes.key`. The firewall expects this exact filename. The file must be plain text with no trailing whitespace or blank lines.
 
 ```
 D1234567
 ```
+
+> **Palo Alto Docs:** [Prepare the Bootstrap Package](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package)
 
 ### Step 4: Create an IAM Instance Profile
 
