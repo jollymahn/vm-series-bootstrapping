@@ -492,6 +492,8 @@ az vm image list \
 
 <p>This is the recommended method for production and auto-scaling environments. Panorama handles licensing automatically &mdash; firewalls receive their license upon connecting to Panorama, and licenses are reclaimed automatically when instances are terminated.</p>
 
+<div class="note"><strong>Internet Access:</strong> This method does <strong>not</strong> require the firewalls to have direct internet access via the management interface &mdash; Panorama handles all licensing on their behalf. However, Panorama itself <strong>must</strong> have direct internet access to reach <code>updates.paloaltonetworks.com</code>.</div>
+
 <div class="warning"><strong>PAYG Note:</strong> If you are using a PAYG (pay-as-you-go) license from the cloud marketplace, you do <strong>not</strong> need the SW Firewall License plugin. PAYG firewalls are licensed directly through the marketplace and do not require bootstrap definitions, license managers, or auth codes. Skip to Method 2 for PAYG deployments.</div>
 
 <div class="note"><strong>NSX Note:</strong> If deploying VM-Series for VMware NSX, the <code>sw_fw_license</code> plugin has a dependency on the VM-Series plugin for NSX (<code>vm_series</code>). Both plugins must be installed on Panorama. Install the VM-Series plugin for NSX first, then install <code>sw_fw_license</code>. See <a href="#plugin-ip-tag-issues">Troubleshooting: Plugin IP-Tag Issues</a> if you have multiple plugins installed.</div>
@@ -632,6 +634,8 @@ az vm image list \
   <strong>Quick Deployment</strong> <span class="badge badge-standard">Standard</span><br>
   Best for one-off deployments and dev/test. No S3 bucket or IAM role for bucket access needed.
 </div>
+
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
 
 <h3>Required Information</h3>
 <p>Gather the following before proceeding:</p>

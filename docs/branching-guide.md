@@ -257,6 +257,8 @@ Do you use Panorama?
 
 This is the recommended method for production and auto-scaling environments. Panorama handles licensing automatically.
 
+> **Internet Access:** This method does **not** require the firewalls to have direct internet access via the management interface -- Panorama handles all licensing on their behalf. However, Panorama itself **must** have direct internet access to reach `updates.paloaltonetworks.com`.
+
 > **PAYG Note:** If you are using a PAYG (pay-as-you-go) license from the cloud marketplace, you do **not** need the SW Firewall License plugin. PAYG firewalls are licensed directly through the marketplace. Skip to Method 2 for PAYG deployments.
 
 > **NSX Note:** If you are deploying VM-Series for VMware NSX, the `sw_fw_license` plugin has a dependency on the VM-Series plugin for NSX (`vm_series`). Both plugins must be installed on Panorama. Install the VM-Series plugin for NSX first, then install `sw_fw_license`. See [Troubleshooting: Plugin IP-Tag Issues](#plugin-ip-tag-issues) if you have multiple plugins installed.
@@ -394,6 +396,8 @@ In this example:
 **Best for:** Quick one-off deployments, dev/test environments, getting a firewall up fast.
 
 **Why this method:** No S3 bucket, no IAM role for bucket access, no bootstrap file management. Everything is in user data.
+
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
 
 ### Required Information
 
