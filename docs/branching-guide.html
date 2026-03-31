@@ -302,7 +302,7 @@
     <li><a href="#prerequisites">Prerequisites Checklist</a></li>
     <li><a href="#method1">Method 1: Panorama Licensing Plugin</a></li>
     <li><a href="#method2">Method 2: Simple User Data Bootstrap</a></li>
-    <li><a href="#method3">Method 3: S3 Bootstrap (config + authcodes only)</a></li>
+    <li><a href="#method3">Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</a></li>
     <li><a href="#method4">Method 4: Full Bootstrap Package</a></li>
   </ol>
 </nav>
@@ -529,8 +529,8 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
       <p class="card-desc">Quick one-off deployments. No S3 bucket needed. Everything in user data.</p>
     </div>
     <div class="method-card" onclick="selectMethod('method3')" id="card-method3">
-      <div class="card-title">S3 config + authcodes <span class="badge badge-standard">Standard</span></div>
-      <p class="card-desc">Structured bootstrap files in S3 without bundling software or content.</p>
+      <div class="card-title">S3 Basic Bootstrap <span class="badge badge-standard">Standard</span></div>
+      <p class="card-desc">S3 bucket with init-cfg and authcode. No bundled software or content.</p>
     </div>
     <div class="method-card" onclick="selectMethod('method4')" id="card-method4">
       <div class="card-title">Full Bootstrap Package <span class="badge badge-standard">Standard</span></div>
@@ -785,30 +785,45 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 <!-- ================================================================== -->
 <div class="method-section" id="section-method3">
 
-<h2 id="method3">Method 3: S3 Bootstrap (config + authcodes only)</h2>
+<h2 id="method3">Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</h2>
 
 <div class="method-banner banner-standard">
   <strong>Structured bootstrap.</strong> Uses S3 for bootstrap files but does not bundle PAN-OS software or content updates. Good for teams managing bootstrap configs in version control.
 </div>
 
-<h3>Step 1: Create the S3 Bucket Structure</h3>
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
+
+<h3>Step 1: S3 Bucket Directory Structure</h3>
+<p>The bootstrap S3 bucket requires the following five directories. All five <strong>must</strong> exist, even if empty &mdash; the firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
 <pre><code>s3://your-bootstrap-bucket/
   config/
-    init-cfg.txt
-  content/          (empty -- required directory)
+  content/
   license/
-    authcodes
-  plugins/          (empty -- required directory)
-  software/         (empty -- required directory)</code></pre>
-<p>All five directories (<code>config/</code>, <code>content/</code>, <code>license/</code>, <code>plugins/</code>, <code>software/</code>) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
+  plugins/
+  software/</code></pre>
 
+<h4>Creating the Bucket and Directory Structure</h4>
+<p>Create the S3 bucket and required directories using the AWS CLI:</p>
+<pre><code># Create the bootstrap bucket
+aws s3 mb s3://your-bootstrap-bucket
+
+# Create the required directory structure (S3 uses zero-byte objects as folder markers)
+aws s3api put-object --bucket your-bootstrap-bucket --key config/
+aws s3api put-object --bucket your-bootstrap-bucket --key content/
+aws s3api put-object --bucket your-bootstrap-bucket --key license/
+aws s3api put-object --bucket your-bootstrap-bucket --key plugins/
+aws s3api put-object --bucket your-bootstrap-bucket --key software/</code></pre>
+<p>Alternatively, create the bucket and folders through the <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">AWS S3 Console</a>.</p>
+<div class="note"><strong>AWS Docs:</strong> <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">Creating a Bucket</a></div>
+
+<h4>Directory and Required Files</h4>
 <table>
-  <tr><th>Directory</th><th>Purpose</th><th>Contents for This Method</th></tr>
-  <tr><td><code>config/</code></td><td>Configuration files</td><td><code>init-cfg.txt</code> (required)</td></tr>
-  <tr><td><code>content/</code></td><td>Content update files</td><td>Empty &mdash; firewall will download updates after bootstrap</td></tr>
-  <tr><td><code>license/</code></td><td>License auth codes</td><td><code>authcodes</code> file with one auth code per line</td></tr>
-  <tr><td><code>plugins/</code></td><td>VM-Series plugin files</td><td>Empty &mdash; not needed for this method</td></tr>
-  <tr><td><code>software/</code></td><td>PAN-OS image files</td><td>Empty &mdash; firewall uses the pre-installed version</td></tr>
+  <tr><th>Directory</th><th>Required File(s)</th><th>File Extension</th><th>Description</th></tr>
+  <tr><td><code>config/</code></td><td><code>init-cfg.txt</code></td><td><code>.txt</code></td><td>Bootstrap configuration parameters</td></tr>
+  <tr><td><code>content/</code></td><td><em>(empty)</em></td><td>&mdash;</td><td>Content update files (not used in this method)</td></tr>
+  <tr><td><code>license/</code></td><td><code>authcodes</code></td><td><strong>no extension</strong></td><td>License auth code(s), one per line</td></tr>
+  <tr><td><code>plugins/</code></td><td><em>(empty)</em></td><td>&mdash;</td><td>VM-Series plugin files (not used in this method)</td></tr>
+  <tr><td><code>software/</code></td><td><em>(empty)</em></td><td>&mdash;</td><td>PAN-OS image files (not used in this method)</td></tr>
 </table>
 
 <h3>Step 2: Create init-cfg.txt</h3>

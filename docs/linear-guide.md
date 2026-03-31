@@ -11,7 +11,7 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 1. [Prerequisites Checklist](#prerequisites-checklist)
 2. [Method 1: Panorama Licensing Plugin (Preferred)](#method-1-panorama-licensing-plugin-preferred)
 3. [Method 2: Simple Bootstrap via User Data](#method-2-simple-bootstrap-via-user-data-vm-auth-key--authcode)
-4. [Method 3: S3 Bootstrap with config + authcodes Only](#method-3-s3-bootstrap-with-config--authcodes-only)
+4. [Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode](#method-3-s3-bucket-basic-bootstrap-with-init-cfg-and-authcode)
 5. [Method 4: Full Bootstrap Package](#method-4-full-bootstrap-package)
 
 ---
@@ -593,32 +593,54 @@ plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-09137310
 
 ---
 
-## Method 3: S3 Bootstrap with config + authcodes Only
+## Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode
 
 Use this when you need a storage-based bootstrap but do not need to bundle PAN-OS software or content updates. The S3 bucket contains only `init-cfg.txt` and the auth code file.
 
-### Step 1: Create the S3 Bucket Structure
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+
+### Step 1: S3 Bucket Directory Structure
+
+The bootstrap S3 bucket requires the following five directories. All five **must** exist, even if empty -- the firewall checks for this structure during bootstrap and will fail if any directory is missing.
 
 ```
 s3://your-bootstrap-bucket/
   config/
-    init-cfg.txt
-  content/          (empty -- required directory)
+  content/
   license/
-    authcodes
-  plugins/          (empty -- required directory)
-  software/         (empty -- required directory)
+  plugins/
+  software/
 ```
 
-All five directories (`config/`, `content/`, `license/`, `plugins/`, `software/`) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.
+#### Creating the Bucket and Directory Structure
 
-| Directory | Purpose | Contents for This Method |
-|---|---|---|
-| `config/` | Configuration files | `init-cfg.txt` (required) |
-| `content/` | Content update files | Empty -- firewall will download updates after bootstrap |
-| `license/` | License auth codes | `authcodes` file with one auth code per line |
-| `plugins/` | VM-Series plugin files | Empty -- not needed for this method |
-| `software/` | PAN-OS image files | Empty -- firewall uses the pre-installed version |
+Create the S3 bucket and required directories using the AWS CLI:
+
+```bash
+# Create the bootstrap bucket
+aws s3 mb s3://your-bootstrap-bucket
+
+# Create the required directory structure (S3 uses zero-byte objects as folder markers)
+aws s3api put-object --bucket your-bootstrap-bucket --key config/
+aws s3api put-object --bucket your-bootstrap-bucket --key content/
+aws s3api put-object --bucket your-bootstrap-bucket --key license/
+aws s3api put-object --bucket your-bootstrap-bucket --key plugins/
+aws s3api put-object --bucket your-bootstrap-bucket --key software/
+```
+
+Alternatively, create the bucket and folders through the [AWS S3 Console](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html).
+
+> **AWS Docs:** [Creating a Bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html)
+
+#### Directory and Required Files
+
+| Directory | Required File(s) | File Extension | Description |
+|---|---|---|---|
+| `config/` | `init-cfg.txt` | `.txt` | Bootstrap configuration parameters |
+| `content/` | _(empty)_ | — | Content update files (not used in this method) |
+| `license/` | `authcodes` | **no extension** | License auth code(s), one per line |
+| `plugins/` | _(empty)_ | — | VM-Series plugin files (not used in this method) |
+| `software/` | _(empty)_ | — | PAN-OS image files (not used in this method) |
 
 ### Step 2: Create init-cfg.txt
 
@@ -733,7 +755,7 @@ s3://your-bootstrap-bucket/
 
 ### Step 2: Create init-cfg.txt
 
-Same format as Method 3. See the [init-cfg.txt reference](#init-cfgtxt-parameter-reference) below.
+Same format as Method 3 (`init-cfg.txt`). See the [init-cfg.txt reference](#init-cfgtxt-parameter-reference) below.
 
 ### Step 3: Create bootstrap.xml
 
@@ -1003,6 +1025,6 @@ Without this workaround, your firewalls may lose some IP-tag information, which 
 |---|---|
 | Auto-scaling group, dynamic environments | Method 1 (Panorama licensing plugin) |
 | One-off deployment, quick setup | Method 2 (User data with vm-auth-key + authcode) |
-| Need Panorama management but no software bundling | Method 3 (S3 with config + authcodes only) |
+| Need Panorama management but no software bundling | Method 3 (S3 bucket basic bootstrap with init-cfg and authcode) |
 | Air-gapped or fully self-contained deployment | Method 4 (Full bootstrap package) |
 | Strata Cloud Manager managed | SCM variant |

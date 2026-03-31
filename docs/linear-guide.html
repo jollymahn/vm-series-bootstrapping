@@ -217,7 +217,7 @@
     <li><a href="#prerequisites">Prerequisites</a></li>
     <li><a href="#method1">Method 1: Panorama Licensing Plugin (Preferred)</a></li>
     <li><a href="#method2">Method 2: Simple User Data Bootstrap</a></li>
-    <li><a href="#method3">Method 3: S3 Bootstrap (config + authcodes)</a></li>
+    <li><a href="#method3">Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</a></li>
     <li><a href="#method4">Method 4: Full Bootstrap Package</a></li>
     <li><a href="#scm">SCM Bootstrap Variant</a></li>
     <li><a href="#reference">Parameter Reference</a></li>
@@ -710,31 +710,46 @@ az vm image list \
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface">Associate a VPC Endpoint with a VM-Series Interface</a></p>
 
 <!-- ============================================================ -->
-<h2 id="method3">4. Method 3: S3 Bootstrap (config + authcodes)</h2>
+<h2 id="method3">4. Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</h2>
 
 <div class="method-header method-standard">
   <strong>Storage-Based Bootstrap</strong> <span class="badge badge-standard">Standard</span><br>
   Use when you need structured bootstrap files but do not need to bundle PAN-OS software or content updates.
 </div>
 
-<h3>Step 1: Create the S3 Bucket Structure</h3>
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
+
+<h3>Step 1: S3 Bucket Directory Structure</h3>
+<p>The bootstrap S3 bucket requires the following five directories. All five <strong>must</strong> exist, even if empty &mdash; the firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
 <pre><code>s3://your-bootstrap-bucket/
   config/
-    init-cfg.txt
-  content/          (empty -- required directory)
+  content/
   license/
-    authcodes
-  plugins/          (empty -- required directory)
-  software/         (empty -- required directory)</code></pre>
-<p>All five directories (<code>config/</code>, <code>content/</code>, <code>license/</code>, <code>plugins/</code>, <code>software/</code>) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
+  plugins/
+  software/</code></pre>
 
+<h4>Creating the Bucket and Directory Structure</h4>
+<p>Create the S3 bucket and required directories using the AWS CLI:</p>
+<pre><code># Create the bootstrap bucket
+aws s3 mb s3://your-bootstrap-bucket
+
+# Create the required directory structure (S3 uses zero-byte objects as folder markers)
+aws s3api put-object --bucket your-bootstrap-bucket --key config/
+aws s3api put-object --bucket your-bootstrap-bucket --key content/
+aws s3api put-object --bucket your-bootstrap-bucket --key license/
+aws s3api put-object --bucket your-bootstrap-bucket --key plugins/
+aws s3api put-object --bucket your-bootstrap-bucket --key software/</code></pre>
+<p>Alternatively, create the bucket and folders through the <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">AWS S3 Console</a>.</p>
+<div class="note"><strong>AWS Docs:</strong> <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">Creating a Bucket</a></div>
+
+<h4>Directory and Required Files</h4>
 <table>
-  <tr><th>Directory</th><th>Purpose</th><th>Contents for This Method</th></tr>
-  <tr><td><code>config/</code></td><td>Configuration files</td><td><code>init-cfg.txt</code> (required)</td></tr>
-  <tr><td><code>content/</code></td><td>Content update files</td><td>Empty &mdash; firewall will download updates after bootstrap</td></tr>
-  <tr><td><code>license/</code></td><td>License auth codes</td><td><code>authcodes</code> file with one auth code per line</td></tr>
-  <tr><td><code>plugins/</code></td><td>VM-Series plugin files</td><td>Empty &mdash; not needed for this method</td></tr>
-  <tr><td><code>software/</code></td><td>PAN-OS image files</td><td>Empty &mdash; firewall uses the pre-installed version</td></tr>
+  <tr><th>Directory</th><th>Required File(s)</th><th>File Extension</th><th>Description</th></tr>
+  <tr><td><code>config/</code></td><td><code>init-cfg.txt</code></td><td><code>.txt</code></td><td>Bootstrap configuration parameters</td></tr>
+  <tr><td><code>content/</code></td><td><em>(empty)</em></td><td>&mdash;</td><td>Content update files (not used in this method)</td></tr>
+  <tr><td><code>license/</code></td><td><code>authcodes</code></td><td><strong>no extension</strong></td><td>License auth code(s), one per line</td></tr>
+  <tr><td><code>plugins/</code></td><td><em>(empty)</em></td><td>&mdash;</td><td>VM-Series plugin files (not used in this method)</td></tr>
+  <tr><td><code>software/</code></td><td><em>(empty)</em></td><td>&mdash;</td><td>PAN-OS image files (not used in this method)</td></tr>
 </table>
 
 <h3>Step 2: Create init-cfg.txt</h3>
@@ -1042,7 +1057,7 @@ debug logview component bts_details</code></pre>
     <tr><th>Scenario</th><th>Method</th></tr>
     <tr><td>Auto-scaling, dynamic environments</td><td>Method 1 (Panorama licensing plugin)</td></tr>
     <tr><td>One-off deployment, quick setup</td><td>Method 2 (User data with vm-auth-key + authcode)</td></tr>
-    <tr><td>Structured files, no software bundling</td><td>Method 3 (S3 with config + authcodes)</td></tr>
+    <tr><td>Structured files, no software bundling</td><td>Method 3 (S3 bucket basic bootstrap with init-cfg and authcode)</td></tr>
     <tr><td>Air-gapped or fully self-contained</td><td>Method 4 (Full bootstrap package)</td></tr>
     <tr><td>Strata Cloud Manager managed</td><td>SCM variant</td></tr>
   </table>
