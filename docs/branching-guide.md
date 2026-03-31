@@ -29,8 +29,8 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 7. [ ] [**7 Backhaul Connectivity to Panorama**](#establish-backhaul-connectivity-to-panorama) — Direct Connect, ExpressRoute, VPN, or peering established
 8. [ ] [**8 Security Groups / NSGs / Firewall Rules**](#configure-security-groups--nsgs--firewall-rules) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
 9. [ ] [**9 AWS Marketplace Subscription**](#accept-aws-marketplace-subscription) — accepted for your license model
-10. [ ] [**10 Azure Marketplace Subscription**](#accept-azure-marketplace-subscription) — accepted for your license model
-11. [ ] [**11 VM-Series AMI (AWS)**](#discover-the-vm-series-ami) — identified for your region
+10. [ ] [**10 VM-Series AMI (AWS)**](#discover-the-vm-series-ami) — identified for your region
+11. [ ] [**11 Azure Marketplace Subscription**](#accept-azure-marketplace-subscription) — accepted for your license model
 12. [ ] [**12 VM-Series Image (Azure)**](#discover-the-vm-series-azure-image) — identified for your region
 13. [ ] [**13 Network Connectivity**](#network-requirements) — management interface can reach Panorama and licensing servers
 14. [ ] [**14 Licensing API Key**](#set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
