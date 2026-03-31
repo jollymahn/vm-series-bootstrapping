@@ -12,7 +12,7 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 2. [Method 1: Panorama Licensing Plugin (Preferred)](#method-1-panorama-licensing-plugin-preferred)
 3. [Method 2: Simple Bootstrap via User Data](#method-2-simple-bootstrap-via-user-data-vm-auth-key--authcode)
 4. [Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode](#method-3-s3-bucket-basic-bootstrap-with-init-cfg-and-authcode)
-5. [Method 4: Full Bootstrap Package](#method-4-full-bootstrap-package)
+5. [Method 4: S3 Full Bootstrap with bootstrap.xml](#method-4-s3-full-bootstrap-with-bootstrapxml)
 
 ---
 
@@ -732,88 +732,110 @@ vmseries-bootstrap-aws-s3bucket=your-bootstrap-bucket
 
 ---
 
-## Method 4: Full Bootstrap Package
+## Method 4: S3 Full Bootstrap with bootstrap.xml
 
-Use this for zero-touch deployments where the firewall must be fully configured (including specific PAN-OS version, content updates, security policies) without needing an immediate Panorama connection.
+Use this for zero-touch deployments where the firewall must boot fully configured with a complete PAN-OS configuration, including interfaces, security policies, NAT rules, and routing -- without needing Panorama or SCM. The `bootstrap.xml` file is a full VM-Series configuration file that the firewall applies on first boot.
 
-### Step 1: Create the S3 Bucket Structure
+> **Note:** This method is generally **not used** when Panorama or Strata Cloud Manager are managing the firewalls, since those platforms push configuration to the firewall after bootstrap. Use this method for standalone firewalls or environments where the firewall must operate independently.
+
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+
+### Step 1: S3 Bucket Directory Structure
+
+Same as Method 3. All five directories must exist:
 
 ```
 s3://your-bootstrap-bucket/
   config/
-    init-cfg.txt
-    bootstrap.xml
   content/
-    panupv2-all-contents-8776-8520       (content update file)
   license/
-    authcodes
+  plugins/
   software/
-    PanOS_vm-11.1.4-h13                  (PAN-OS image)
-  plugins/                               (optional)
-    PanGPS_vm-3.0.2                      (VM-Series plugin)
 ```
+
+See [Method 3 Step 1](#step-1-s3-bucket-directory-structure) for AWS CLI commands to create the bucket and directory structure.
+
+#### Directory and Required Files
+
+| Directory | Required File(s) | File Extension | Description |
+|---|---|---|---|
+| `config/` | `init-cfg.txt`, `bootstrap.xml` | `.txt`, `.xml` | Bootstrap parameters and full firewall configuration |
+| `content/` | Content update file | _(vendor filename)_ | e.g., `panupv2-all-contents-8776-8520` |
+| `license/` | `authcodes` | **no extension** | License auth code(s), one per line |
+| `plugins/` | VM-Series plugin _(optional)_ | _(vendor filename)_ | e.g., `PanGPS_vm-3.0.2` |
+| `software/` | PAN-OS image(s) | _(vendor filename)_ | e.g., `PanOS_vm-11.1.4-h13` |
 
 ### Step 2: Create init-cfg.txt
 
-Same format as Method 3 (`init-cfg.txt`). See the [init-cfg.txt reference](#init-cfgtxt-parameter-reference) below.
+Same format as Method 3. See the [init-cfg.txt reference](#init-cfgtxt-parameter-reference) below.
 
-### Step 3: Create bootstrap.xml
+### Step 3: Create the authcodes File
 
-Export the configuration from a reference firewall:
+Same as Method 3. See [Method 3 Step 3](#step-3-create-the-authcodes-file).
 
-1. Log in to a VM-Series firewall with the desired configuration.
-2. Go to **Device > Setup > Operations**.
-3. Click **Export named configuration snapshot** and select `running-config.xml`.
-4. Rename the downloaded file to `bootstrap.xml` (case-sensitive).
-5. Place it in the `/config` directory alongside `init-cfg.txt`.
+### Step 4: Create an IAM Instance Profile
 
-Example bootstrap.xml structure:
+Same as Method 3. See [Method 3 Step 4](#step-4-create-an-iam-instance-profile).
 
-```xml
-<?xml version="1.0"?>
-<config version="11.1.0" urldb="paloaltonetworks">
-  <mgt-config>
-    <users>
-      <entry name="admin">
-        <phash>$5$rounds=5000$salt$hash</phash>
-        <permissions>
-          <role-based>
-            <superuser>yes</superuser>
-          </role-based>
-        </permissions>
-      </entry>
-    </users>
-  </mgt-config>
-  <devices>
-    <entry name="localhost.localdomain">
-      <network>
-        <interface>
-          <ethernet>
-            <entry name="ethernet1/1">
-              <layer3/>
-            </entry>
-          </ethernet>
-        </interface>
-      </network>
-      <deviceconfig>
-        <system>
-          <hostname>VM-Firewall</hostname>
-        </system>
-      </deviceconfig>
-    </entry>
-  </devices>
-</config>
+### Step 5: Launch the Instance
+
+Same as Method 3. See [Method 3 Step 5](#step-5-launch-the-instance).
+
+### Step 6: Create bootstrap.xml
+
+The `bootstrap.xml` is a complete PAN-OS configuration file that the firewall applies on first boot. The typical approach is to export the running configuration from a known-working reference firewall and use it as a seed configuration for new deployments.
+
+#### Exporting the Configuration from a Reference Firewall
+
+**Option A: Using the Web UI**
+
+1. Log in to a VM-Series firewall that has the desired configuration.
+2. Navigate to **Device > Setup > Operations**.
+3. Click **Export named configuration snapshot**.
+4. Select `running-config.xml` and save the file.
+5. Rename the downloaded file to exactly `bootstrap.xml` (case-sensitive).
+6. Place it in the `config/` directory alongside `init-cfg.txt`.
+
+**Option B: Using the API**
+
+Generate an API key and export the running config via the XML API:
+
+```bash
+# Generate an API key
+curl -k "https://<firewall-ip>/api/?type=keygen&user=admin&password=<password>"
+
+# Export the running configuration
+curl -k "https://<firewall-ip>/api/?type=export&category=configuration&key=<api-key>" -o bootstrap.xml
 ```
 
-### Step 4: Add Software and Content Files
+**Option C: Using the CLI**
 
-- **Software:** Include all intermediate PAN-OS versions between the factory image and your target version.
-- **Content:** Include the minimum content version required for the target PAN-OS version. A content version mismatch causes the upgrade to fail.
-- **Plugins (optional):** Include a single VM-Series plugin image if needed.
+```
+scp export configuration from running-config.xml to <user>@<destination>:/path/bootstrap.xml
+```
 
-### Step 5: Create IAM Role and Launch
+> **Palo Alto Docs:** [Create the bootstrap.xml File](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/create-the-bootstrapxml-file)
 
-Same as Method 3, Steps 4-5.
+#### What to Review Before Using the Seed Config
+
+> **Warning:** When using a configuration from another firewall as a seed, the following values will almost certainly differ if the new firewall is in a different region, availability zone, or datacenter:
+>
+> - **Management interface IP address** (`ip-address`, `netmask`, `default-gateway`) -- these are environment-specific
+> - **Default routes and gateway IPs** -- vary by VPC/subnet/VNET
+> - **Interface IP addresses** -- dataplane interface IPs tied to the specific subnet
+> - **DNS server addresses** -- may differ between environments
+> - **Hostname** -- should be unique per firewall
+> - **Zone and interface mappings** -- verify they match the new network topology
+>
+> Review and update these values in the `bootstrap.xml` before placing it in the S3 bucket. Deploying with incorrect network values will result in an unreachable firewall.
+
+### Step 7: Add Software and Content Files (Optional)
+
+If you need to boot the firewall with a specific PAN-OS version or content update:
+
+- **Software:** Place PAN-OS image files in `software/`. Include **all intermediate versions** between the factory image and your target version -- the firewall upgrades sequentially and will fail if a version is skipped.
+- **Content:** Place the content update file in `content/`. Include the minimum content version required for the target PAN-OS version. A content version mismatch causes the upgrade to fail.
+- **Plugins (optional):** Place a single VM-Series plugin image in `plugins/` if needed.
 
 ---
 
@@ -1026,5 +1048,5 @@ Without this workaround, your firewalls may lose some IP-tag information, which 
 | Auto-scaling group, dynamic environments | Method 1 (Panorama licensing plugin) |
 | One-off deployment, quick setup | Method 2 (User data with vm-auth-key + authcode) |
 | Need Panorama management but no software bundling | Method 3 (S3 bucket basic bootstrap with init-cfg and authcode) |
-| Air-gapped or fully self-contained deployment | Method 4 (Full bootstrap package) |
+| Air-gapped or fully self-contained deployment | Method 4 (S3 full bootstrap with bootstrap.xml) |
 | Strata Cloud Manager managed | SCM variant |

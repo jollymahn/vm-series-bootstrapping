@@ -218,7 +218,7 @@
     <li><a href="#method1">Method 1: Panorama Licensing Plugin (Preferred)</a></li>
     <li><a href="#method2">Method 2: Simple User Data Bootstrap</a></li>
     <li><a href="#method3">Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</a></li>
-    <li><a href="#method4">Method 4: Full Bootstrap Package</a></li>
+    <li><a href="#method4">Method 4: S3 Full Bootstrap with bootstrap.xml</a></li>
     <li><a href="#scm">SCM Bootstrap Variant</a></li>
     <li><a href="#reference">Parameter Reference</a></li>
     <li><a href="#verification">Verification</a></li>
@@ -814,77 +814,89 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></p
 <pre><code>vmseries-bootstrap-aws-s3bucket=your-bootstrap-bucket</code></pre>
 
 <!-- ============================================================ -->
-<h2 id="method4">5. Method 4: Full Bootstrap Package</h2>
+<h2 id="method4">5. Method 4: S3 Full Bootstrap with bootstrap.xml</h2>
 
 <div class="method-header method-standard">
   <strong>Zero-Touch Deployment</strong> <span class="badge badge-standard">Standard</span><br>
-  Use for air-gapped deployments or when the firewall must boot fully configured with specific PAN-OS and content versions.
+  Use for standalone firewalls, air-gapped deployments, or when the firewall must boot fully configured without Panorama or SCM.
 </div>
 
-<h3>Step 1: Create the S3 Bucket Structure</h3>
-<pre><code>s3://your-bootstrap-bucket/
-  config/
-    init-cfg.txt
-    bootstrap.xml
-  content/
-    panupv2-all-contents-8776-8520
-  license/
-    authcodes
-  software/
-    PanOS_vm-11.1.4-h13
-  plugins/                               (optional)
-    PanGPS_vm-3.0.2</code></pre>
+<div class="note"><strong>Note:</strong> The <code>bootstrap.xml</code> is a full VM-Series configuration file &mdash; the firewall applies it on first boot, including interfaces, security policies, NAT rules, and routing. This method is generally <strong>not used</strong> when Panorama or Strata Cloud Manager are managing the firewalls, since those platforms push configuration after bootstrap.</div>
+
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
+
+<h3>Step 1: S3 Bucket Directory Structure</h3>
+<p>Same as Method 3. All five directories must exist. See <a href="#method3">Method 3 Step 1</a> for AWS CLI commands to create the bucket and directory structure.</p>
+
+<h4>Directory and Required Files</h4>
+<table>
+  <tr><th>Directory</th><th>Required File(s)</th><th>File Extension</th><th>Description</th></tr>
+  <tr><td><code>config/</code></td><td><code>init-cfg.txt</code>, <code>bootstrap.xml</code></td><td><code>.txt</code>, <code>.xml</code></td><td>Bootstrap parameters and full firewall configuration</td></tr>
+  <tr><td><code>content/</code></td><td>Content update file</td><td><em>(vendor filename)</em></td><td>e.g., <code>panupv2-all-contents-8776-8520</code></td></tr>
+  <tr><td><code>license/</code></td><td><code>authcodes</code></td><td><strong>no extension</strong></td><td>License auth code(s), one per line</td></tr>
+  <tr><td><code>plugins/</code></td><td>VM-Series plugin <em>(optional)</em></td><td><em>(vendor filename)</em></td><td>e.g., <code>PanGPS_vm-3.0.2</code></td></tr>
+  <tr><td><code>software/</code></td><td>PAN-OS image(s)</td><td><em>(vendor filename)</em></td><td>e.g., <code>PanOS_vm-11.1.4-h13</code></td></tr>
+</table>
 
 <h3>Step 2: Create init-cfg.txt</h3>
 <p>Same format as Method 3. See the <a href="#reference">Parameter Reference</a> section.</p>
 
-<h3>Step 3: Create bootstrap.xml</h3>
+<h3>Step 3: Create the authcodes File</h3>
+<p>Same as <a href="#method3">Method 3 Step 3</a>.</p>
+
+<h3>Step 4: Create an IAM Instance Profile</h3>
+<p>Same as <a href="#method3">Method 3 Step 4</a>.</p>
+
+<h3>Step 5: Launch the Instance</h3>
+<p>Same as <a href="#method3">Method 3 Step 5</a>.</p>
+
+<h3>Step 6: Create bootstrap.xml</h3>
+<p>The <code>bootstrap.xml</code> is a complete PAN-OS configuration file that the firewall applies on first boot. The typical approach is to export the running configuration from a known-working reference firewall and use it as a seed configuration for new deployments.</p>
+
+<h4>Exporting the Configuration from a Reference Firewall</h4>
+
+<p><strong>Option A: Using the Web UI</strong></p>
 <ol>
-  <li>Log in to a reference VM-Series firewall with the desired configuration.</li>
+  <li>Log in to a VM-Series firewall that has the desired configuration.</li>
   <li>Navigate to <strong>Device &gt; Setup &gt; Operations</strong>.</li>
-  <li>Click <strong>Export named configuration snapshot</strong>, select <code>running-config.xml</code>.</li>
+  <li>Click <strong>Export named configuration snapshot</strong>.</li>
+  <li>Select <code>running-config.xml</code> and save the file.</li>
   <li>Rename the downloaded file to exactly <code>bootstrap.xml</code> (case-sensitive).</li>
-  <li>Place in the <code>/config</code> directory alongside <code>init-cfg.txt</code>.</li>
+  <li>Place it in the <code>config/</code> directory alongside <code>init-cfg.txt</code>.</li>
 </ol>
 
-<h4>Example bootstrap.xml Structure</h4>
-<pre><code>&lt;?xml version="1.0"?&gt;
-&lt;config version="11.1.0" urldb="paloaltonetworks"&gt;
-  &lt;mgt-config&gt;
-    &lt;users&gt;
-      &lt;entry name="admin"&gt;
-        &lt;phash&gt;$5$rounds=5000$salt$hash&lt;/phash&gt;
-        &lt;permissions&gt;
-          &lt;role-based&gt;&lt;superuser&gt;yes&lt;/superuser&gt;&lt;/role-based&gt;
-        &lt;/permissions&gt;
-      &lt;/entry&gt;
-    &lt;/users&gt;
-  &lt;/mgt-config&gt;
-  &lt;devices&gt;
-    &lt;entry name="localhost.localdomain"&gt;
-      &lt;network&gt;
-        &lt;interface&gt;
-          &lt;ethernet&gt;
-            &lt;entry name="ethernet1/1"&gt;&lt;layer3/&gt;&lt;/entry&gt;
-          &lt;/ethernet&gt;
-        &lt;/interface&gt;
-      &lt;/network&gt;
-      &lt;deviceconfig&gt;
-        &lt;system&gt;&lt;hostname&gt;VM-Firewall&lt;/hostname&gt;&lt;/system&gt;
-      &lt;/deviceconfig&gt;
-    &lt;/entry&gt;
-  &lt;/devices&gt;
-&lt;/config&gt;</code></pre>
+<p><strong>Option B: Using the API</strong></p>
+<p>Generate an API key and export the running config via the XML API:</p>
+<pre><code># Generate an API key
+curl -k "https://&lt;firewall-ip&gt;/api/?type=keygen&amp;user=admin&amp;password=&lt;password&gt;"
 
-<h3>Step 4: Add Software and Content Files</h3>
+# Export the running configuration
+curl -k "https://&lt;firewall-ip&gt;/api/?type=export&amp;category=configuration&amp;key=&lt;api-key&gt;" -o bootstrap.xml</code></pre>
+
+<p><strong>Option C: Using the CLI</strong></p>
+<pre><code>scp export configuration from running-config.xml to &lt;user&gt;@&lt;destination&gt;:/path/bootstrap.xml</code></pre>
+
+<div class="note"><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/create-the-bootstrapxml-file">Create the bootstrap.xml File</a></div>
+
+<h4>What to Review Before Using the Seed Config</h4>
+<div class="warning"><strong>Warning:</strong> When using a configuration from another firewall as a seed, the following values will almost certainly differ if the new firewall is in a different region, availability zone, or datacenter:
 <ul>
-  <li><strong>Software:</strong> Include ALL intermediate PAN-OS versions between the factory image and your target version.</li>
-  <li><strong>Content:</strong> Include the minimum content version required for the target PAN-OS. A version mismatch causes failure.</li>
-  <li><strong>Plugins:</strong> Optionally include a single VM-Series plugin image.</li>
+  <li><strong>Management interface IP address</strong> (<code>ip-address</code>, <code>netmask</code>, <code>default-gateway</code>) &mdash; these are environment-specific</li>
+  <li><strong>Default routes and gateway IPs</strong> &mdash; vary by VPC/subnet/VNET</li>
+  <li><strong>Interface IP addresses</strong> &mdash; dataplane interface IPs tied to the specific subnet</li>
+  <li><strong>DNS server addresses</strong> &mdash; may differ between environments</li>
+  <li><strong>Hostname</strong> &mdash; should be unique per firewall</li>
+  <li><strong>Zone and interface mappings</strong> &mdash; verify they match the new network topology</li>
 </ul>
+Review and update these values in the <code>bootstrap.xml</code> before placing it in the S3 bucket. Deploying with incorrect network values will result in an unreachable firewall.</div>
 
-<h3>Step 5: IAM and Launch</h3>
-<p>Same as Method 3, Steps 4&ndash;5.</p>
+<h3>Step 7: Add Software and Content Files (Optional)</h3>
+<p>If you need to boot the firewall with a specific PAN-OS version or content update:</p>
+<ul>
+  <li><strong>Software:</strong> Place PAN-OS image files in <code>software/</code>. Include <strong>all intermediate versions</strong> between the factory image and your target version &mdash; the firewall upgrades sequentially and will fail if a version is skipped.</li>
+  <li><strong>Content:</strong> Place the content update file in <code>content/</code>. Include the minimum content version required for the target PAN-OS version. A content version mismatch causes failure.</li>
+  <li><strong>Plugins (optional):</strong> Place a single VM-Series plugin image in <code>plugins/</code> if needed.</li>
+</ul>
 
 <!-- ============================================================ -->
 <h2 id="scm">6. SCM Bootstrap Variant</h2>
@@ -1058,7 +1070,7 @@ debug logview component bts_details</code></pre>
     <tr><td>Auto-scaling, dynamic environments</td><td>Method 1 (Panorama licensing plugin)</td></tr>
     <tr><td>One-off deployment, quick setup</td><td>Method 2 (User data with vm-auth-key + authcode)</td></tr>
     <tr><td>Structured files, no software bundling</td><td>Method 3 (S3 bucket basic bootstrap with init-cfg and authcode)</td></tr>
-    <tr><td>Air-gapped or fully self-contained</td><td>Method 4 (Full bootstrap package)</td></tr>
+    <tr><td>Air-gapped or fully self-contained</td><td>Method 4 (S3 full bootstrap with bootstrap.xml)</td></tr>
     <tr><td>Strata Cloud Manager managed</td><td>SCM variant</td></tr>
   </table>
 </div>
