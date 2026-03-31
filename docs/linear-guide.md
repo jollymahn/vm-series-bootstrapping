@@ -79,7 +79,7 @@ The Device Group holds security policies, objects, and rules that are pushed to 
 1. Log in to Panorama.
 2. Navigate to **Panorama > Device Groups**.
 3. Click **Add** and configure:
-   - **Name** — e.g., `DG-AWS-PROD` (this is the value used in `dgname`)
+   - **Name** — e.g., `YOUR-DG-HERE` (this is the value used in `dgname`)
    - **Description** — optional
    - **Reference Templates** — leave empty for now (firewalls inherit from the Template Stack)
 4. Click **OK**.
@@ -95,7 +95,7 @@ The Template Stack holds network, device, and system-level configuration that is
 
 1. In Panorama, navigate to **Panorama > Templates**.
 2. Click **Add Stack** and configure:
-   - **Name** — e.g., `STK-AWS-PROD` (this is the value used in `tplname`)
+   - **Name** — e.g., `YOUR-STACK-HERE` (this is the value used in `tplname`)
    - **Description** — optional
    - **Templates** — add one or more templates to the stack (create a base template first if none exist)
 3. Click **OK**.
@@ -386,8 +386,8 @@ This is the recommended method for production and auto-scaling environments. Pan
 2. Click **Add**.
 3. Configure the following fields:
    - **Name** — e.g., `lm-aws-prod`
-   - **Device Group** — select the device group for the firewalls (e.g., `DG-AWS-PROD`)
-   - **Template Stack** — select the template stack (e.g., `STK-AWS-PROD`)
+   - **Device Group** — select the device group for the firewalls (e.g., `YOUR-DG-HERE`)
+   - **Template Stack** — select the template stack (e.g., `YOUR-STACK-HERE`)
    - **Bootstrap Definition** — select the definition created in Step 2
    - **Auto Deactivate** — set the timer for automatic license reclamation when a firewall disconnects (1-24 hours, or "Never"). For auto-scaling environments, a value of 1-2 hours is recommended.
 4. Click **OK**.
@@ -400,7 +400,7 @@ This is the recommended method for production and auto-scaling environments. Pan
 1. In the **License Managers** screen, locate the license manager you just created.
 2. In the **Action** column, click **Show Bootstrap Parameters**.
 3. A dialog will display the bootstrap parameters. Copy the following values:
-   - **auth-key** — the Panorama-generated authentication key (e.g., `_AQ__xR7kBnHmvQ9pTzLwYcNjFdSe`)
+   - **auth-key** — the Panorama-generated authentication key (e.g., `YOUR-AUTH-KEY-HERE`)
    - **plugin-op-commands** — the plugin operation commands string (always starts with `panorama-licensing-mode-on`)
 
 <!-- Screenshot: Show Bootstrap Parameters dialog with auth-key and plugin-op-commands -->
@@ -418,10 +418,10 @@ Use the Panorama-generated values in your Terraform configuration:
 bootstrap_options = {
   # ── Minimum required values ──────────────────────────────────────
   plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
-  auth-key                              = "_AQ__xR7kBnHmvQ9pTzLwYcNjFdSe"
+  auth-key                              = "YOUR-AUTH-KEY-HERE"
   panorama-server                       = "10.255.247.51"
-  dgname                                = "DG-COMBINED"
-  tplname                               = "STK-COMBINED-AZ-A"
+  dgname                                = "YOUR-DG-HERE"
+  tplname                               = "YOUR-STACK-HERE"
 
   # ── AWS-specific options ─────────────────────────────────────────
   mgmt-interface-swap                   = "enable"
@@ -436,8 +436,8 @@ bootstrap_options = {
   dhcp-accept-server-domain             = "yes"
 
   # ── Optional (best practice): device certificate auto-registration
-  vm-series-auto-registration-pin-id    = "81a75f2a-4de0-4f0e-959f-f31b5df06814"
-  vm-series-auto-registration-pin-value = "7059943c5565454db6b83cdcd305f338"
+  vm-series-auto-registration-pin-id    = "YOUR-PIN-ID-HERE"
+  vm-series-auto-registration-pin-value = "YOUR-PIN-VALUE-HERE"
 }
 ```
 
@@ -463,7 +463,7 @@ Key points:
 If not using Terraform, pass the same parameters as a semicolon-delimited string in the EC2 User Data field:
 
 ```
-mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=_AQ__xR7kBnHmvQ9pTzLwYcNjFdSe;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814;vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
+mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=YOUR-AUTH-KEY-HERE;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
 > **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
@@ -507,8 +507,8 @@ Gather the following before proceeding:
 |---|---|---|
 | **Auth Code** | [Deployment profile](#2-create-a-deployment-profile) in the Customer Support Portal | `D1234567` |
 | **Panorama IP(s)** | Primary (and optional secondary) Panorama management IP | `10.255.247.51` |
-| **Device Group** | [Device Group](#3-create-a-device-group-on-panorama) name on Panorama | `DG-AWS-PROD` |
-| **Template Stack** | [Template Stack](#4-create-a-template-stack-on-panorama) name on Panorama (**not** a Template) | `STK-AWS-PROD` |
+| **Device Group** | [Device Group](#3-create-a-device-group-on-panorama) name on Panorama | `YOUR-DG-HERE` |
+| **Template Stack** | [Template Stack](#4-create-a-template-stack-on-panorama) name on Panorama (**not** a Template) | `YOUR-STACK-HERE` |
 
 ### Step 1: Generate a VM Auth Key on Panorama
 
@@ -530,10 +530,10 @@ request bootstrap vm-auth-key show
 bootstrap_options = {
   # ── Minimum required values ──────────────────────────────────────
   authcodes                             = "D1234567"
-  vm-auth-key                           = "755036225328715"
+  vm-auth-key                           = "YOUR-VM-AUTH-KEY-HERE"
   panorama-server                       = "10.255.247.51"
-  dgname                                = "DG-AWS-PROD"
-  tplname                               = "STK-AWS-PROD"
+  dgname                                = "YOUR-DG-HERE"
+  tplname                               = "YOUR-STACK-HERE"
 
   # ── AWS-specific options ─────────────────────────────────────────
   mgmt-interface-swap                   = "enable"
@@ -549,8 +549,8 @@ bootstrap_options = {
   dhcp-accept-server-domain             = "yes"
 
   # ── Optional (best practice): device certificate auto-registration
-  vm-series-auto-registration-pin-id    = "81a75f2a-4de0-4f0e-959f-f31b5df06814"
-  vm-series-auto-registration-pin-value = "7059943c5565454db6b83cdcd305f338"
+  vm-series-auto-registration-pin-id    = "YOUR-PIN-ID-HERE"
+  vm-series-auto-registration-pin-value = "YOUR-PIN-VALUE-HERE"
 }
 ```
 
@@ -574,7 +574,7 @@ Key differences from Method 1:
 ### Step 2b: AWS User Data One-Liner
 
 ```
-authcodes=D1234567;vm-auth-key=755036225328715;panorama-server=10.255.247.51;dgname=DG-AWS-PROD;tplname=STK-AWS-PROD;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814;vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
+authcodes=D1234567;vm-auth-key=YOUR-VM-AUTH-KEY-HERE;panorama-server=10.255.247.51;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
 > **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
@@ -648,13 +648,13 @@ Alternatively, create the bucket and folders through the [AWS S3 Console](https:
 type=dhcp
 panorama-server=10.255.247.51
 panorama-server-2=10.255.247.151
-tplname=STK-COMBINED-AZ-A
-dgname=DG-COMBINED
-vm-auth-key=755036225328715
+tplname=YOUR-STACK-HERE
+dgname=YOUR-DG-HERE
+vm-auth-key=YOUR-VM-AUTH-KEY-HERE
 hostname=fw-prod-01
 dns-primary=169.254.169.253
-vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814
-vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
+vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE
+vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
 **Syntax rules:**
@@ -669,9 +669,9 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
 |---|---|---|
 | `type` | IP assignment method | `dhcp` or `static` |
 | `panorama-server` | Primary Panorama IP | `10.255.247.51` |
-| `tplname` | Template Stack name on Panorama (**not** a Template) | `STK-COMBINED-AZ-A` |
-| `dgname` | Device Group name on Panorama | `DG-COMBINED` |
-| `vm-auth-key` | VM auth key generated on Panorama | `755036225328715` |
+| `tplname` | Template Stack name on Panorama (**not** a Template) | `YOUR-STACK-HERE` |
+| `dgname` | Device Group name on Panorama | `YOUR-DG-HERE` |
+| `vm-auth-key` | VM auth key generated on Panorama | `YOUR-VM-AUTH-KEY-HERE` |
 
 #### Optional Parameters
 
@@ -680,8 +680,8 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
 | `panorama-server-2` | Secondary Panorama IP (HA pair) | `10.255.247.151` |
 | `hostname` | Desired firewall hostname | `fw-prod-01` |
 | `dns-primary` | Primary DNS server | `169.254.169.253` |
-| `vm-series-auto-registration-pin-id` | PIN ID for device certificate auto-registration | `81a75f2a-...` |
-| `vm-series-auto-registration-pin-value` | PIN value for device certificate auto-registration | `7059943c...` |
+| `vm-series-auto-registration-pin-id` | PIN ID for device certificate auto-registration | `YOUR-PIN-ID-HERE` |
+| `vm-series-auto-registration-pin-value` | PIN value for device certificate auto-registration | `YOUR-PIN-VALUE-HERE` |
 
 ### Step 3: Create the authcodes File
 
@@ -853,8 +853,8 @@ bootstrap_options = {
   dhcp-accept-server-hostname           = "yes"
   dhcp-accept-server-domain             = "yes"
   plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable,advance-routing:enable"
-  vm-series-auto-registration-pin-id    = "1234ab56-1234-12a3-a1bc-a1bc23456de7"
-  vm-series-auto-registration-pin-value = "12ab3c456d78901e2f3abc456d78ef9a"
+  vm-series-auto-registration-pin-id    = "YOUR-PIN-ID-HERE"
+  vm-series-auto-registration-pin-value = "YOUR-PIN-VALUE-HERE"
   authcodes                             = "D1234567"
 }
 ```

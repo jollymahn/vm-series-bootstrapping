@@ -289,7 +289,7 @@
   <li>Log in to Panorama and navigate to <strong>Panorama &gt; Device Groups</strong>.</li>
   <li>Click <strong>Add</strong> and configure:
     <ul>
-      <li><strong>Name</strong> &mdash; e.g., <code>DG-AWS-PROD</code> (this is the value used in <code>dgname</code>)</li>
+      <li><strong>Name</strong> &mdash; e.g., <code>YOUR-DG-HERE</code> (this is the value used in <code>dgname</code>)</li>
       <li><strong>Description</strong> &mdash; optional</li>
     </ul>
   </li>
@@ -306,7 +306,7 @@
   <li>Create a base template first (if none exist): click <strong>Add</strong>, name it (e.g., <code>TPL-BASE-AWS</code>), click <strong>OK</strong>.</li>
   <li>Click <strong>Add Stack</strong> and configure:
     <ul>
-      <li><strong>Name</strong> &mdash; e.g., <code>STK-AWS-PROD</code> (this is the value used in <code>tplname</code>)</li>
+      <li><strong>Name</strong> &mdash; e.g., <code>YOUR-STACK-HERE</code> (this is the value used in <code>tplname</code>)</li>
       <li><strong>Templates</strong> &mdash; add your base template(s) to the stack</li>
     </ul>
   </li>
@@ -331,8 +331,8 @@
   <li>Click <strong>Generate OTP</strong> or <strong>Create Registration PIN</strong>.</li>
   <li>Copy both generated values:
     <ul>
-      <li><strong>PIN ID</strong> &mdash; UUID format (e.g., <code>81a75f2a-4de0-4f0e-959f-f31b5df06814</code>)</li>
-      <li><strong>PIN Value</strong> &mdash; hex string (e.g., <code>7059943c5565454db6b83cdcd305f338</code>)</li>
+      <li><strong>PIN ID</strong> &mdash; UUID format (e.g., <code>YOUR-PIN-ID-HERE</code>)</li>
+      <li><strong>PIN Value</strong> &mdash; hex string (e.g., <code>YOUR-PIN-VALUE-HERE</code>)</li>
     </ul>
   </li>
   <li>Used as <code>vm-series-auto-registration-pin-id</code> and <code>vm-series-auto-registration-pin-value</code> in bootstrap parameters.</li>
@@ -569,8 +569,8 @@ az vm image list \
   plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
   auth-key                              = "&lt;PANORAMA-GENERATED-AUTH-KEY&gt;"
   panorama-server                       = "10.255.247.51"
-  dgname                                = "DG-COMBINED"
-  tplname                               = "STK-COMBINED-AZ-A"
+  dgname                                = "YOUR-DG-HERE"
+  tplname                               = "YOUR-STACK-HERE"
 
   # ── AWS-specific options ─────────────────────────────────────────
   mgmt-interface-swap                   = "enable"
@@ -606,7 +606,7 @@ az vm image list \
 </div>
 
 <h3>Step 5b: AWS User Data One-Liner</h3>
-<pre><code>mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=&lt;KEY&gt;;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<pre><code>mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=&lt;KEY&gt;;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
 <div class="note">No spaces around <code>=</code> signs. AWS supports semicolons or newlines as delimiters.</div>
 
 <h4>Optional: GWLB Endpoint Mappings to Sub-Interfaces</h4>
@@ -643,13 +643,13 @@ az vm image list \
   <tr><th>Information</th><th>Source</th><th>Example</th></tr>
   <tr><td><strong>Auth Code</strong></td><td><a href="#prereq-deployment-profile">Deployment profile</a> in the Customer Support Portal</td><td><code>D1234567</code></td></tr>
   <tr><td><strong>Panorama IP(s)</strong></td><td>Primary (and optional secondary) Panorama management IP</td><td><code>10.255.247.51</code></td></tr>
-  <tr><td><strong>Device Group</strong></td><td><a href="#prereq-device-group">Device Group</a> name on Panorama</td><td><code>DG-AWS-PROD</code></td></tr>
-  <tr><td><strong>Template Stack</strong></td><td><a href="#prereq-template-stack">Template Stack</a> name on Panorama (<strong>not</strong> a Template)</td><td><code>STK-AWS-PROD</code></td></tr>
+  <tr><td><strong>Device Group</strong></td><td><a href="#prereq-device-group">Device Group</a> name on Panorama</td><td><code>YOUR-DG-HERE</code></td></tr>
+  <tr><td><strong>Template Stack</strong></td><td><a href="#prereq-template-stack">Template Stack</a> name on Panorama (<strong>not</strong> a Template)</td><td><code>YOUR-STACK-HERE</code></td></tr>
 </table>
 
 <h3>Step 1: Generate a VM Auth Key on Panorama</h3>
 <pre><code>request bootstrap vm-auth-key generate lifetime 8760</code></pre>
-<p>Output: <code>VM auth key 755036225328715 generated. Expires at: 2026/03/30 12:00:00</code></p>
+<p>Output: <code>VM auth key YOUR-VM-AUTH-KEY-HERE generated. Expires at: 2026/03/30 12:00:00</code></p>
 <p>To view existing keys: <code>request bootstrap vm-auth-key show</code></p>
 <p>Key lifetime: 1&ndash;8760 hours (1 year max).</p>
 
@@ -662,8 +662,8 @@ az vm image list \
   authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
   vm-auth-key                           = "&lt;YOUR-VM-AUTH-KEY&gt;"
   panorama-server                       = "10.255.247.51"
-  dgname                                = "DG-AWS-PROD"
-  tplname                               = "STK-AWS-PROD"
+  dgname                                = "YOUR-DG-HERE"
+  tplname                               = "YOUR-STACK-HERE"
 
   # ── AWS-specific options ─────────────────────────────────────────
   mgmt-interface-swap                   = "enable"
@@ -700,7 +700,7 @@ az vm image list \
 </div>
 
 <h3>Step 2b: AWS User Data One-Liner</h3>
-<pre><code>authcodes=&lt;YOUR-AUTHCODE&gt;;vm-auth-key=&lt;YOUR-VM-AUTH-KEY&gt;;panorama-server=10.255.247.51;dgname=DG-AWS-PROD;tplname=STK-AWS-PROD;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<pre><code>authcodes=&lt;YOUR-AUTHCODE&gt;;vm-auth-key=&lt;YOUR-VM-AUTH-KEY&gt;;panorama-server=10.255.247.51;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
 <div class="note">No spaces around <code>=</code> signs. AWS supports semicolons or newlines as delimiters.</div>
 
 <h4>Optional: GWLB Endpoint Mappings to Sub-Interfaces</h4>
@@ -756,13 +756,13 @@ aws s3api put-object --bucket your-bootstrap-bucket --key software/</code></pre>
 <pre><code>type=dhcp
 panorama-server=10.255.247.51
 panorama-server-2=10.255.247.151
-tplname=STK-COMBINED-AZ-A
-dgname=DG-COMBINED
-vm-auth-key=755036225328715
+tplname=YOUR-STACK-HERE
+dgname=YOUR-DG-HERE
+vm-auth-key=YOUR-VM-AUTH-KEY-HERE
 hostname=fw-prod-01
 dns-primary=169.254.169.253
-vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814
-vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></pre>
+vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE
+vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 <div class="warning"><strong>Syntax rules:</strong> No spaces around <code>=</code>. One parameter per line. Use a plain text editor.</div>
 
 <h4>Required Parameters</h4>
@@ -770,9 +770,9 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></p
   <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
   <tr><td><code>type</code></td><td>IP assignment method</td><td><code>dhcp</code> or <code>static</code></td></tr>
   <tr><td><code>panorama-server</code></td><td>Primary Panorama IP</td><td><code>10.255.247.51</code></td></tr>
-  <tr><td><code>tplname</code></td><td>Template Stack name on Panorama (<strong>not</strong> a Template)</td><td><code>STK-COMBINED-AZ-A</code></td></tr>
-  <tr><td><code>dgname</code></td><td>Device Group name on Panorama</td><td><code>DG-COMBINED</code></td></tr>
-  <tr><td><code>vm-auth-key</code></td><td>VM auth key generated on Panorama</td><td><code>755036225328715</code></td></tr>
+  <tr><td><code>tplname</code></td><td>Template Stack name on Panorama (<strong>not</strong> a Template)</td><td><code>YOUR-STACK-HERE</code></td></tr>
+  <tr><td><code>dgname</code></td><td>Device Group name on Panorama</td><td><code>YOUR-DG-HERE</code></td></tr>
+  <tr><td><code>vm-auth-key</code></td><td>VM auth key generated on Panorama</td><td><code>YOUR-VM-AUTH-KEY-HERE</code></td></tr>
 </table>
 
 <h4>Optional Parameters</h4>
@@ -973,8 +973,8 @@ Review and update these values in the <code>bootstrap.xml</code> before placing 
 <p>Obtained from the Palo Alto Networks Customer Support Portal under <strong>Assets &gt; VM-Series Auth Codes</strong>.</p>
 <table>
   <tr><th>Parameter</th><th>Format</th></tr>
-  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>UUID (e.g., <code>81a75f2a-4de0-4f0e-959f-f31b5df06814</code>)</td></tr>
-  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>32-char hex string (e.g., <code>7059943c5565454db6b83cdcd305f338</code>)</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>UUID (e.g., <code>YOUR-PIN-ID-HERE</code>)</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>32-char hex string (e.g., <code>YOUR-PIN-VALUE-HERE</code>)</td></tr>
 </table>
 
 <!-- ============================================================ -->
