@@ -114,6 +114,17 @@
   }
   th { background: var(--code-bg); font-weight: 600; }
   tr:nth-child(even) { background: var(--section-bg); }
+  .toc {
+    background: var(--section-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .toc h3 { margin-top: 0; }
+  .toc ol { margin-bottom: 0; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
   a { color: var(--accent); }
   strong { font-weight: 600; }
   hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
@@ -285,8 +296,19 @@
   <strong>Scope:</strong> AWS deployments. Azure and GCP guidance planned for a future revision.
 </div>
 
+<nav class="toc">
+  <h3>Contents</h3>
+  <ol>
+    <li><a href="#prerequisites">Prerequisites Checklist</a></li>
+    <li><a href="#method1">Method 1: Panorama Licensing Plugin</a></li>
+    <li><a href="#method2">Method 2: Simple User Data Bootstrap</a></li>
+    <li><a href="#method3">Method 3: S3 Bootstrap (config + authcodes only)</a></li>
+    <li><a href="#method4">Method 4: Full Bootstrap Package</a></li>
+  </ol>
+</nav>
+
 <!-- ============================================================ -->
-<h2>Prerequisites Checklist (All Methods)</h2>
+<h2 id="prerequisites">Prerequisites Checklist (All Methods)</h2>
 
 <p>Complete all applicable items before bootstrapping. Each section includes setup instructions.</p>
 
@@ -518,7 +540,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 <!-- ================================================================== -->
 <div class="method-section" id="section-method1">
 
-<h2>Method 1: Panorama Licensing Plugin</h2>
+<h2 id="method1">Method 1: Panorama Licensing Plugin</h2>
 
 <div class="method-banner banner-preferred">
   <strong>Recommended for production.</strong> Panorama handles licensing automatically. Licenses are allocated on connect and reclaimed when instances terminate. Built for auto-scaling.
@@ -583,7 +605,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 <!-- ================================================================== -->
 <div class="method-section" id="section-method2">
 
-<h2>Method 2: Simple User Data Bootstrap</h2>
+<h2 id="method2">Method 2: Simple User Data Bootstrap</h2>
 
 <div class="method-banner banner-standard">
   <strong>Quick deployment.</strong> No S3 bucket, no IAM role for bucket access. Everything goes in EC2 user data. Best for dev/test and one-off deployments.
@@ -627,7 +649,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 <!-- ================================================================== -->
 <div class="method-section" id="section-method3">
 
-<h2>Method 3: S3 Bootstrap (config + authcodes only)</h2>
+<h2 id="method3">Method 3: S3 Bootstrap (config + authcodes only)</h2>
 
 <div class="method-banner banner-standard">
   <strong>Structured bootstrap.</strong> Uses S3 for bootstrap files but does not bundle PAN-OS software or content updates. Good for teams managing bootstrap configs in version control.
@@ -685,7 +707,7 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></p
 <!-- ================================================================== -->
 <div class="method-section" id="section-method4">
 
-<h2>Method 4: Full Bootstrap Package</h2>
+<h2 id="method4">Method 4: Full Bootstrap Package</h2>
 
 <div class="method-banner banner-standard">
   <strong>Zero-touch deployment.</strong> The firewall boots fully configured with the exact PAN-OS version, content updates, security policies, and licenses. No external connectivity required during bootstrap.

@@ -6,6 +6,16 @@ Pick your deployment scenario and follow the tailored path. Each branch gives yo
 
 ---
 
+## Table of Contents
+
+1. [Prerequisites Checklist](#prerequisites-checklist-all-methods)
+2. [Method 1: Panorama Licensing Plugin](#method-1-panorama-licensing-plugin)
+3. [Method 2: Simple User Data Bootstrap](#method-2-simple-user-data-bootstrap)
+4. [Method 3: S3 Bootstrap (config + authcodes only)](#method-3-s3-bootstrap-config--authcodes-only)
+5. [Method 4: Full Bootstrap Package](#method-4-full-bootstrap-package)
+
+---
+
 ## Prerequisites Checklist (All Methods)
 
 Complete all applicable items before bootstrapping. Each section includes setup instructions.

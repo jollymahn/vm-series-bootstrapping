@@ -6,6 +6,16 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 
 ---
 
+## Table of Contents
+
+1. [Prerequisites Checklist](#prerequisites-checklist)
+2. [Method 1: Panorama Licensing Plugin (Preferred)](#method-1-panorama-licensing-plugin-preferred)
+3. [Method 2: Simple Bootstrap via User Data](#method-2-simple-bootstrap-via-user-data-vm-auth-key--authcode)
+4. [Method 3: S3 Bootstrap with config + authcodes Only](#method-3-s3-bootstrap-with-config--authcodes-only)
+5. [Method 4: Full Bootstrap Package](#method-4-full-bootstrap-package)
+
+---
+
 ## Prerequisites Checklist
 
 Complete all applicable items before bootstrapping. Each section includes setup instructions.
