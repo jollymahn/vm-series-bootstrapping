@@ -633,36 +633,77 @@ az vm image list \
   Best for one-off deployments and dev/test. No S3 bucket or IAM role for bucket access needed.
 </div>
 
+<h3>Required Information</h3>
+<p>Gather the following before proceeding:</p>
+<table>
+  <tr><th>Information</th><th>Source</th><th>Example</th></tr>
+  <tr><td><strong>Auth Code</strong></td><td><a href="#prereq-deployment-profile">Deployment profile</a> in the Customer Support Portal</td><td><code>D1234567</code></td></tr>
+  <tr><td><strong>Panorama IP(s)</strong></td><td>Primary (and optional secondary) Panorama management IP</td><td><code>10.255.247.51</code></td></tr>
+  <tr><td><strong>Device Group</strong></td><td><a href="#prereq-device-group">Device Group</a> name on Panorama</td><td><code>DG-AWS-PROD</code></td></tr>
+  <tr><td><strong>Template Stack</strong></td><td><a href="#prereq-template-stack">Template Stack</a> name on Panorama (<strong>not</strong> a Template)</td><td><code>STK-AWS-PROD</code></td></tr>
+</table>
+
 <h3>Step 1: Generate a VM Auth Key on Panorama</h3>
 <pre><code>request bootstrap vm-auth-key generate lifetime 8760</code></pre>
 <p>Output: <code>VM auth key 755036225328715 generated. Expires at: 2026/03/30 12:00:00</code></p>
 <p>To view existing keys: <code>request bootstrap vm-auth-key show</code></p>
 <p>Key lifetime: 1&ndash;8760 hours (1 year max).</p>
 
-<h3>Step 2: Configure Terraform bootstrap_options</h3>
+<h3>Step 2a: Configure Terraform bootstrap_options</h3>
+
+<div class="note"><strong>Note:</strong> This example is for an <strong>AWS</strong> deployment using GWLB with management interface swap. If deploying to <strong>Azure</strong> or <strong>GCP</strong>, the <code>mgmt-interface-swap</code>, <code>aws-gwlb-inspect:enable</code>, and <code>aws-gwlb-overlay-routing:enable</code> parameters are not required.</div>
+
 <pre><code>bootstrap_options = {
-  mgmt-interface-swap                   = "enable"
-  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
+  # ── Minimum required values ──────────────────────────────────────
   authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
   vm-auth-key                           = "&lt;YOUR-VM-AUTH-KEY&gt;"
   panorama-server                       = "10.255.247.51"
+  dgname                                = "DG-AWS-PROD"
+  tplname                               = "STK-AWS-PROD"
+
+  # ── AWS-specific options ─────────────────────────────────────────
+  mgmt-interface-swap                   = "enable"
+  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
+
+  # ── Optional: secondary Panorama ─────────────────────────────────
   panorama-server-2                     = "10.255.247.151"
-  dgname                                = "DG-COMBINED"
-  tplname                               = "STK-COMBINED-AZ-A"
+
+  # ── Optional: DHCP settings ──────────────────────────────────────
   dhcp-send-hostname                    = "yes"
   dhcp-send-client-id                   = "yes"
   dhcp-accept-server-hostname           = "yes"
   dhcp-accept-server-domain             = "yes"
+
+  # ── Optional (best practice): device certificate auto-registration
   vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
   vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
 }</code></pre>
+
+<p><strong>Minimum required values:</strong></p>
+<table>
+  <tr><th>Parameter</th><th>Description</th></tr>
+  <tr><td><code>authcodes</code></td><td>Auth code from your <a href="#prereq-deployment-profile">deployment profile</a></td></tr>
+  <tr><td><code>vm-auth-key</code></td><td>Manually generated VM auth key from Step 1</td></tr>
+  <tr><td><code>panorama-server</code></td><td>IP address of the primary Panorama</td></tr>
+  <tr><td><code>dgname</code></td><td>Device Group name on Panorama</td></tr>
+  <tr><td><code>tplname</code></td><td><strong>Template Stack</strong> name on Panorama (this refers to the Template Stack, <strong>not</strong> a Template)</td></tr>
+</table>
+
+<div class="note"><strong>Best Practice:</strong> The <code>vm-series-auto-registration-pin-id</code> and <code>vm-series-auto-registration-pin-value</code> parameters are optional but recommended for automatically installing a device certificate on the firewall during bootstrap.</div>
 
 <div class="note">
   <strong>Key differences from Method 1:</strong> No <code>panorama-licensing-mode-on</code> in plugin-op-commands. Uses <code>authcodes</code> + <code>vm-auth-key</code> instead of the plugin-generated <code>auth-key</code>.
 </div>
 
-<h3>Step 2 (Alternative): AWS User Data One-Liner</h3>
-<pre><code>mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;authcodes=D1234567;vm-auth-key=755036225328715;panorama-server=10.255.247.51;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<h3>Step 2b: AWS User Data One-Liner</h3>
+<pre><code>authcodes=&lt;YOUR-AUTHCODE&gt;;vm-auth-key=&lt;YOUR-VM-AUTH-KEY&gt;;panorama-server=10.255.247.51;dgname=DG-AWS-PROD;tplname=STK-AWS-PROD;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<div class="note">No spaces around <code>=</code> signs. AWS supports semicolons or newlines as delimiters.</div>
+
+<h4>Optional: GWLB Endpoint Mappings to Sub-Interfaces</h4>
+<p>The same GWLB endpoint-to-subinterface mappings from Method 1 apply here. Add <code>aws-gwlb-associate-vpce</code> entries to <code>plugin-op-commands</code>:</p>
+<pre><code>plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30</code></pre>
+<div class="note"><strong>Note:</strong> Do <strong>not</strong> include <code>panorama-licensing-mode-on</code> in <code>plugin-op-commands</code> for Method 2. When using <code>aws-gwlb-associate-vpce</code>, the <code>aws-gwlb-overlay-routing:enable</code> parameter is not needed.</div>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface">Associate a VPC Endpoint with a VM-Series Interface</a></p>
 
 <!-- ============================================================ -->
 <h2 id="method3">4. Method 3: S3 Bootstrap (config + authcodes)</h2>
