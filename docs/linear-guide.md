@@ -398,7 +398,7 @@ This is the recommended method for production and auto-scaling environments. Pan
 1. In the **License Managers** screen, locate the license manager you just created.
 2. In the **Action** column, click **Show Bootstrap Parameters**.
 3. A dialog will display the bootstrap parameters. Copy the following values:
-   - **auth-key** — the Panorama-generated authentication key (e.g., `_AQ__ozhuCh8qojkma6rIYuTtmeLmle`)
+   - **auth-key** — the Panorama-generated authentication key (e.g., `_AQ__xR7kBnHmvQ9pTzLwYcNjFdSe`)
    - **plugin-op-commands** — the plugin operation commands string (always starts with `panorama-licensing-mode-on`)
 
 <!-- Screenshot: Show Bootstrap Parameters dialog with auth-key and plugin-op-commands -->
@@ -416,7 +416,7 @@ Use the Panorama-generated values in your Terraform configuration:
 bootstrap_options = {
   # ── Minimum required values ──────────────────────────────────────
   plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
-  auth-key                              = "_AQ__ozhuCh8qojkma6rIYuTtmeLmle"
+  auth-key                              = "_AQ__xR7kBnHmvQ9pTzLwYcNjFdSe"
   panorama-server                       = "10.255.247.51"
   dgname                                = "DG-COMBINED"
   tplname                               = "STK-COMBINED-AZ-A"
@@ -461,7 +461,7 @@ Key points:
 If not using Terraform, pass the same parameters as a semicolon-delimited string in the EC2 User Data field:
 
 ```
-mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=_AQ__ozhuCh8qojkma6rIYuTtmeLmle;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814;vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
+mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=_AQ__xR7kBnHmvQ9pTzLwYcNjFdSe;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=DG-COMBINED;tplname=STK-COMBINED-AZ-A;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=81a75f2a-4de0-4f0e-959f-f31b5df06814;vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
 ```
 
 > **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
