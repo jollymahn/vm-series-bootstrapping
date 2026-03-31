@@ -802,10 +802,6 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   software/         (empty -- required directory)</code></pre>
 <p>All five directories (<code>config/</code>, <code>content/</code>, <code>license/</code>, <code>plugins/</code>, <code>software/</code>) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
 
-<div class="note">
-  <strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package">Prepare the Bootstrap Package</a>
-</div>
-
 <table>
   <tr><th>Directory</th><th>Purpose</th><th>Contents for This Method</th></tr>
   <tr><td><code>config/</code></td><td>Configuration files</td><td><code>init-cfg.txt</code> (required)</td></tr>

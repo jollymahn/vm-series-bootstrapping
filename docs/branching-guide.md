@@ -518,8 +518,6 @@ s3://your-bootstrap-bucket/
 
 All five directories (`config/`, `content/`, `license/`, `plugins/`, `software/`) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.
 
-> **Palo Alto Docs:** [Prepare the Bootstrap Package](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package)
-
 | Directory | Purpose | Contents for This Method |
 |---|---|---|
 | `config/` | Configuration files | `init-cfg.txt` (required) |
