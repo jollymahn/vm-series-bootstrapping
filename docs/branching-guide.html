@@ -327,6 +327,7 @@
   <li><input type="checkbox" disabled> <a href="#prereq-aws-ami"><strong>11 VM-Series AMI (AWS)</strong></a> &mdash; identified for your region</li>
   <li><input type="checkbox" disabled> <a href="#prereq-azure-image"><strong>12 VM-Series Image (Azure)</strong></a> &mdash; identified for your region</li>
   <li><input type="checkbox" disabled> <a href="#prereq-network"><strong>13 Network Connectivity</strong></a> &mdash; management interface can reach Panorama and licensing servers</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-api-key"><strong>14 Licensing API Key</strong></a> &mdash; set on Panorama for license deactivation (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key">Install a License Deactivation API Key</a>)</li>
 </ol>
 </div>
 
@@ -503,6 +504,16 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   <li>DNS resolution</li>
 </ul>
 
+<h3 id="prereq-api-key">Set the Licensing API Key on Panorama</h3>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key">Install a License Deactivation API Key</a></p>
+<p>The licensing API key allows Panorama to communicate with the Palo Alto Networks licensing server for automatic license allocation and deactivation.</p>
+<ol>
+  <li>Obtain the API key from the <a href="https://support.paloaltonetworks.com">Customer Support Portal</a> under <strong>Assets &gt; Licensing API</strong>.</li>
+  <li>SSH into Panorama and run: <code>request license api-key set key &lt;key&gt;</code></li>
+  <li>Verify the key is set: <code>request license api-key show</code></li>
+</ol>
+<div class="note"><strong>Note:</strong> This key is required for Method 1 (Panorama Licensing Plugin). Without it, the licensing plugin cannot allocate or reclaim licenses.</div>
+
 <!-- ============================================================ -->
 <div class="chooser">
   <h2>Choose Your Bootstrap Method</h2>
@@ -566,7 +577,6 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   <li>Go to <strong>Panorama &gt; SW Firewall License &gt; License Managers</strong>.</li>
   <li>Click <strong>Add</strong>, assign a <strong>Device Group</strong> and <strong>Template Stack</strong>.</li>
   <li>Set the <strong>Auto Deactivate</strong> timer (1&ndash;24 hours or &ldquo;Never&rdquo;).</li>
-  <li>Set the API key: <code>request license api-key set key &lt;key&gt;</code></li>
 </ol>
 
 <h3>Step 4: Get the Bootstrap Parameters</h3>

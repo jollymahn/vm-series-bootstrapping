@@ -33,6 +33,7 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 11. [ ] [**11 VM-Series AMI (AWS)**](#discover-the-vm-series-ami) — identified for your region
 12. [ ] [**12 VM-Series Image (Azure)**](#discover-the-vm-series-azure-image) — identified for your region
 13. [ ] [**13 Network Connectivity**](#network-requirements) — management interface can reach Panorama and licensing servers
+14. [ ] [**14 Licensing API Key**](#set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
 
 ---
 
@@ -204,6 +205,24 @@ The management interface needs outbound HTTPS (443) to:
 - `updates.paloaltonetworks.com` (for license activation and device certificate retrieval)
 - DNS resolution capability
 
+### Set the Licensing API Key on Panorama
+
+> **Palo Alto Docs:** [Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key)
+
+The licensing API key allows Panorama to communicate with the Palo Alto Networks licensing server for automatic license allocation and deactivation.
+
+1. Obtain the API key from the [Customer Support Portal](https://support.paloaltonetworks.com) under **Assets > Licensing API**.
+2. SSH into Panorama and run:
+   ```
+   request license api-key set key <key>
+   ```
+3. Verify the key is set:
+   ```
+   request license api-key show
+   ```
+
+> This key is required for Method 1 (Panorama Licensing Plugin). Without it, the licensing plugin cannot allocate or reclaim licenses.
+
 ---
 
 ## Choose Your Bootstrap Method
@@ -248,11 +267,7 @@ Do you use Panorama?
 1. Install the plugin: **Panorama > Plugins > Check Now** -- find `sw_fw_license`, Download, Install.
 2. Create a Bootstrap Definition: **Panorama > SW Firewall License > Bootstrap Definitions > Add** -- enter your auth code.
 3. Create a License Manager: **Panorama > SW Firewall License > License Managers > Add** -- assign Device Group, Template Stack, set Auto Deactivate timer (1-24 hours).
-4. Set the API key:
-   ```
-   request license api-key set key <key>
-   ```
-5. Click **Show Bootstrap Parameters** in the License Manager Action column. Copy the `auth-key` and `plugin-op-commands`.
+4. Click **Show Bootstrap Parameters** in the License Manager Action column. Copy the `auth-key` and `plugin-op-commands`.
 
 ### Terraform Configuration
 

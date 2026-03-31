@@ -33,6 +33,7 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 11. [ ] [**11 VM-Series AMI (AWS)**](#10-discover-the-vm-series-ami) — identified for your region
 12. [ ] [**12 VM-Series Image (Azure)**](#12-discover-the-vm-series-azure-image) — identified for your region
 13. [ ] [**13 Network Connectivity**](#13-ensure-network-connectivity) — management interface can reach Panorama and licensing servers
+14. [ ] [**14 Licensing API Key**](#14-set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
 
 ---
 
@@ -311,6 +312,24 @@ The firewall management interface needs:
 - Outbound HTTPS (443) to the Palo Alto licensing server (`updates.paloaltonetworks.com`) for license activation and device certificate retrieval
 - DNS resolution
 
+### 14. Set the Licensing API Key on Panorama
+
+> **Palo Alto Docs:** [Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key)
+
+The licensing API key allows Panorama to communicate with the Palo Alto Networks licensing server for automatic license allocation and deactivation.
+
+1. Obtain the API key from the [Customer Support Portal](https://support.paloaltonetworks.com) under **Assets > Licensing API**.
+2. SSH into Panorama and run:
+   ```
+   request license api-key set key <key>
+   ```
+3. Verify the key is set:
+   ```
+   request license api-key show
+   ```
+
+> This key is required for Method 1 (Panorama Licensing Plugin). Without it, the licensing plugin cannot allocate or reclaim licenses.
+
 ---
 
 ## Method 1: Panorama Licensing Plugin (Preferred)
@@ -338,10 +357,6 @@ This is the recommended method for production and auto-scaling environments. Pan
 1. Go to **Panorama > SW Firewall License > License Managers**.
 2. Click **Add** and assign a **Device Group** and **Template Stack**.
 3. Set the **Auto Deactivate** timer (1-24 hours, or "Never").
-4. Set the API key via CLI:
-   ```
-   request license api-key set key <key>
-   ```
 
 ### Step 4: Get the Bootstrap Parameters
 
