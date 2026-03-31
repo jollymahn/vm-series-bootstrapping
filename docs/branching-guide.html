@@ -553,34 +553,73 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 
 <h2 id="method1">Method 1: Panorama Licensing Plugin</h2>
 
-<div class="method-banner banner-preferred">
-  <strong>Recommended for production.</strong> Panorama handles licensing automatically. Licenses are allocated on connect and reclaimed when instances terminate. Built for auto-scaling.
-</div>
+<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/use-panorama-based-software-firewall-license-management">Use Panorama-Based Software Firewall License Management</a></p>
 
-<p><strong>Requirements:</strong> Panorama 10.0.0+, VM-Series plugin 2.0.4+, PAN-OS 9.1.0+ on firewalls. PAYG and VMware NSX are not supported.</p>
+<p>This is the recommended method for production and auto-scaling environments. Panorama handles licensing automatically.</p>
+
+<div class="warning"><strong>PAYG Note:</strong> If you are using a PAYG (pay-as-you-go) license from the cloud marketplace, you do <strong>not</strong> need the SW Firewall License plugin. PAYG firewalls are licensed directly through the marketplace. Skip to Method 2 for PAYG deployments.</div>
+
+<div class="note"><strong>NSX Note:</strong> If deploying VM-Series for VMware NSX, the <code>sw_fw_license</code> plugin has a dependency on the VM-Series plugin for NSX (<code>vm_series</code>). Both plugins must be installed on Panorama. Install the VM-Series plugin for NSX first, then install <code>sw_fw_license</code>. See <a href="#plugin-ip-tag-issues">Troubleshooting: Plugin IP-Tag Issues</a> if you have multiple plugins installed.</div>
+
+<div class="note"><strong>Azure VM-Series Plugin Note:</strong> If the Azure VM-Series plugin (<code>azure</code>) is installed on Panorama alongside <code>sw_fw_license</code>, ensure the Azure plugin is fully configured and in a <strong>Registered</strong> or <strong>Success</strong> state. Unconfigured plugins can block IP-tag forwarding. See <a href="#plugin-ip-tag-issues">Troubleshooting: Plugin IP-Tag Issues</a>.</div>
 
 <h3>Step 1: Install the SW Firewall License Plugin on Panorama</h3>
 <ol>
   <li>Log in to Panorama.</li>
-  <li>Go to <strong>Panorama &gt; Plugins</strong>.</li>
-  <li>Click <strong>Check Now</strong>, find <code>sw_fw_license</code>, then <strong>Download</strong> and <strong>Install</strong>.</li>
+  <li>Navigate to <strong>Panorama &gt; Plugins</strong>.</li>
+  <li>Click <strong>Check Now</strong> to refresh the list of available plugins.</li>
+  <li>Locate <code>sw_fw_license</code> in the plugin list.</li>
+  <li>Click <strong>Download</strong> for the latest version.</li>
+  <li>Once downloaded, click <strong>Install</strong>.</li>
+  <li>Verify the plugin appears under <strong>Panorama &gt; SW Firewall License</strong> in the left navigation.</li>
 </ol>
+
+<p><strong>Requirements:</strong></p>
+<ul>
+  <li>Panorama 10.0.0 or later</li>
+  <li>VM-Series plugin 2.0.4 or later (if managing NSX-based firewalls)</li>
+  <li>VM-Series firewalls running PAN-OS 9.1.0 or later</li>
+  <li>Licensing API key already configured (see <a href="#prereq-api-key">14 Licensing API Key</a>)</li>
+</ul>
 
 <h3>Step 2: Create a Bootstrap Definition</h3>
 <ol>
   <li>Go to <strong>Panorama &gt; SW Firewall License &gt; Bootstrap Definitions</strong>.</li>
-  <li>Click <strong>Add</strong>, name the definition, enter the auth code.</li>
+  <li>Click <strong>Add</strong>.</li>
+  <li>Enter a <strong>Name</strong> (e.g., <code>bsd-aws-prod</code>).</li>
+  <li>Enter the <strong>Auth Code</strong> from your deployment profile (format: <code>D1234567</code>).</li>
+  <li>Optionally enter a <strong>Description</strong>.</li>
+  <li>Click <strong>OK</strong>.</li>
 </ol>
+<div class="note"><strong>Note:</strong> Each bootstrap definition maps to a single deployment profile auth code. Create a separate definition for each profile.</div>
 
 <h3>Step 3: Configure a License Manager</h3>
 <ol>
   <li>Go to <strong>Panorama &gt; SW Firewall License &gt; License Managers</strong>.</li>
-  <li>Click <strong>Add</strong>, assign a <strong>Device Group</strong> and <strong>Template Stack</strong>.</li>
-  <li>Set the <strong>Auto Deactivate</strong> timer (1&ndash;24 hours or &ldquo;Never&rdquo;).</li>
+  <li>Click <strong>Add</strong> and configure:
+    <ul>
+      <li><strong>Name</strong> &mdash; e.g., <code>lm-aws-prod</code></li>
+      <li><strong>Device Group</strong> &mdash; select the device group for the firewalls</li>
+      <li><strong>Template Stack</strong> &mdash; select the template stack</li>
+      <li><strong>Bootstrap Definition</strong> &mdash; select the definition from Step 2</li>
+      <li><strong>Auto Deactivate</strong> &mdash; timer for license reclamation (1&ndash;24 hours, or &ldquo;Never&rdquo;)</li>
+    </ul>
+  </li>
+  <li>Click <strong>OK</strong>, then <strong>Commit to Panorama</strong>.</li>
 </ol>
 
 <h3>Step 4: Get the Bootstrap Parameters</h3>
-<p>In the License Managers screen, click <strong>Show Bootstrap Parameters</strong>. Copy the generated <code>auth-key</code> and <code>plugin-op-commands</code>.</p>
+<ol>
+  <li>In the <strong>License Managers</strong> screen, locate your license manager.</li>
+  <li>In the <strong>Action</strong> column, click <strong>Show Bootstrap Parameters</strong>.</li>
+  <li>Copy the generated values:
+    <ul>
+      <li><strong>auth-key</strong> &mdash; the Panorama-generated authentication key</li>
+      <li><strong>plugin-op-commands</strong> &mdash; always starts with <code>panorama-licensing-mode-on</code></li>
+    </ul>
+  </li>
+</ol>
+<div class="warning"><strong>Important:</strong> The <code>auth-key</code> here is generated by the licensing plugin and is <strong>different</strong> from a manually created VM auth key.</div>
 
 <h3>Step 5: Configure Terraform bootstrap_options</h3>
 <pre><code>bootstrap_options = {
@@ -952,6 +991,25 @@ debug logview component bts_details</code></pre>
   <li><strong>AWS system log:</strong> EC2 &gt; Instance &gt; Actions &gt; Monitor and troubleshoot &gt; Get system log</li>
   <li><strong>VM auth key:</strong> <code>request bootstrap vm-auth-key show</code> -- check expiration</li>
 </ol>
+
+<h3 id="plugin-ip-tag-issues">Plugin IP-Tag Issues</h3>
+<p>If you have a standalone Panorama or two Panorama appliances in an HA pair with multiple plugins installed, plugins might not receive updated IP-tag information if one or more of the plugins is not configured. This occurs because Panorama will not forward IP-tag information to unconfigured plugins.</p>
+<p>This issue can also occur if one or more of the Panorama plugins is not in the <strong>Registered</strong> or <strong>Success</strong> state (the positive state differs by plugin). Ensure that your plugins are in a positive state before continuing.</p>
+
+<h4>Workaround 1: Uninstall unconfigured plugins</h4>
+<p>It is recommended that you do not install a plugin that you do not plan to configure right away.</p>
+<ol>
+  <li>Navigate to <strong>Panorama &gt; Plugins</strong>.</li>
+  <li>Select the unconfigured plugin and click <strong>Uninstall</strong>.</li>
+</ol>
+
+<h4>Workaround 2: Unblock device push for unconfigured plugins</h4>
+<p>Execute the following command for each unconfigured plugin on each Panorama instance:</p>
+<pre><code>request plugins dau plugin-name &lt;plugin-name&gt; unblock-device-push yes</code></pre>
+<p>To cancel this workaround:</p>
+<pre><code>request plugins dau plugin-name &lt;plugin-name&gt; unblock-device-push no</code></pre>
+<div class="warning"><strong>Important:</strong> These commands are <strong>not persistent across reboots</strong> and must be re-executed after any Panorama restart. For Panorama in an HA pair, the commands must be executed on <strong>each</strong> Panorama instance.</div>
+<p>Without this workaround, your firewalls may lose some IP-tag information, which can affect Dynamic Address Group membership and security policy enforcement.</p>
 
 </div>
 
