@@ -61,6 +61,8 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 
 To manage profiles later: **Assets > Software NGFW Credits > Deployment Profiles**.
 
+> **Note:** Deployment profiles are defined by **licensing tier and vCPU count**, not by region, cloud, or individual firewall. Multiple firewalls with the same licensing requirements and vCPU allocation can share a single deployment profile — there is no need to create one per firewall. Group your deployment profiles by function and vCPU count (e.g., one profile for all 4-vCPU inspection firewalls, another for 8-vCPU firewalls with different subscriptions). You can always create additional profiles later if requirements diverge.
+
 ### Create a Device Group on Panorama
 
 > **Palo Alto Docs:** [Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups)
@@ -144,7 +146,32 @@ Apply to **all** management subnets where firewalls will be deployed. For the fu
 
 ### Accept AWS Marketplace Subscription
 
-Visit the AWS Marketplace listing for your license model. Click **Continue to Subscribe** then **Accept Terms**. One-time per account per product code.
+You must accept the AWS Marketplace subscription before launching VM-Series instances. This is a one-time action per AWS account per product listing.
+
+**Via AWS Console:**
+
+1. Navigate to the VM-Series marketplace listing for your license model:
+   - [VM-Series BYOL](https://aws.amazon.com/marketplace/pp/prodview-ccnrlwz6ppf2g)
+   - [VM-Series Bundle 1 (PAYG)](https://aws.amazon.com/marketplace/pp/prodview-ezv4dt2bfo4v2)
+   - [VM-Series Bundle 2 (PAYG)](https://aws.amazon.com/marketplace/pp/prodview-d46mpctnlm2qk)
+2. Click **Continue to Subscribe**.
+3. Review pricing and click **Accept Terms**.
+
+**Via AWS CLI:**
+
+Check your current subscription status:
+
+```bash
+# Check if you've already accepted the terms for BYOL
+aws ec2 describe-images \
+  --owners aws-marketplace \
+  --filters "Name=product-code,Values=6njl1pau431dv1qxipg63mvah" \
+  --query 'Images[0].ImageId' \
+  --output text \
+  --region us-west-2
+```
+
+> **Note:** If the CLI returns an image ID, your subscription is active. If it returns `None` or an error, accept the terms via the console links above. AWS Marketplace subscriptions cannot be accepted via the CLI — the console is required for the initial acceptance.
 
 ### Discover the VM-Series AMI
 
@@ -337,15 +364,20 @@ aws-gwlb-associate-vpce:<vpce-id>@<sub-interface>
 Example with multiple endpoint-to-subinterface mappings:
 
 ```
-plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30
+plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable,aws-gwlb-associate-vpce:YOUR-AZ-A-INBOUND-ENDPOINT-ID@ethernet1/1.10,aws-gwlb-associate-vpce:YOUR-AZ-B-INBOUND-ENDPOINT-ID@ethernet1/1.10,aws-gwlb-associate-vpce:YOUR-AZ-A-OUTBOUND-ENDPOINT-ID@ethernet1/1.20,aws-gwlb-associate-vpce:YOUR-AZ-B-OUTBOUND-ENDPOINT-ID@ethernet1/1.20,aws-gwlb-associate-vpce:YOUR-AZ-A-EAST-WEST-ENDPOINT-ID@ethernet1/1.30,aws-gwlb-associate-vpce:YOUR-AZ-B-EAST-WEST-ENDPOINT-ID@ethernet1/1.30
 ```
 
-In this example:
-- Two VPC endpoints are mapped to sub-interface `ethernet1/1.10`
-- One VPC endpoint is mapped to sub-interface `ethernet1/1.20`
-- One VPC endpoint is mapped to sub-interface `ethernet1/1.30`
+In this example, each Availability Zone has a dedicated GWLB endpoint per traffic flow, and all endpoints for the same traffic type are mapped to the same sub-interface:
 
-> **Note:** When using `aws-gwlb-associate-vpce`, the `aws-gwlb-overlay-routing:enable` parameter is not needed — overlay routing is implicit when endpoints are mapped to sub-interfaces.
+| Sub-Interface | Traffic Flow | Endpoints |
+|---|---|---|
+| `ethernet1/1.10` | Inbound | AZ-A + AZ-B inbound endpoints |
+| `ethernet1/1.20` | Outbound | AZ-A + AZ-B outbound endpoints |
+| `ethernet1/1.30` | East-West | AZ-A + AZ-B east-west endpoints |
+
+> **Important: Multi-AZ Endpoint Mapping** — Each Availability Zone should have its own GWLB endpoint for each traffic flow (inbound, outbound, east-west). **All firewalls receive all endpoint mappings regardless of which AZ they are deployed in.** A firewall in AZ-A still gets the AZ-B endpoint mappings in its bootstrap configuration — the GWLB handles routing traffic to the correct AZ.
+
+> **Note:** `aws-gwlb-overlay-routing:enable` is still required alongside `aws-gwlb-associate-vpce` — overlay routing controls GENEVE encapsulation handling, while endpoint association controls sub-interface mapping. They serve different purposes.
 
 > **Palo Alto Docs:** [Associate a VPC Endpoint with a VM-Series Interface](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface)
 
@@ -448,10 +480,20 @@ authcodes=<YOUR-AUTHCODE>;vm-auth-key=<YOUR-VM-AUTH-KEY>;panorama-server=YOUR-PA
 The same GWLB endpoint-to-subinterface mappings from Method 1 apply here. Add `aws-gwlb-associate-vpce` entries to `plugin-op-commands`:
 
 ```
-plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30
+plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable,aws-gwlb-associate-vpce:YOUR-AZ-A-INBOUND-ENDPOINT-ID@ethernet1/1.10,aws-gwlb-associate-vpce:YOUR-AZ-B-INBOUND-ENDPOINT-ID@ethernet1/1.10,aws-gwlb-associate-vpce:YOUR-AZ-A-OUTBOUND-ENDPOINT-ID@ethernet1/1.20,aws-gwlb-associate-vpce:YOUR-AZ-B-OUTBOUND-ENDPOINT-ID@ethernet1/1.20,aws-gwlb-associate-vpce:YOUR-AZ-A-EAST-WEST-ENDPOINT-ID@ethernet1/1.30,aws-gwlb-associate-vpce:YOUR-AZ-B-EAST-WEST-ENDPOINT-ID@ethernet1/1.30
 ```
 
-> **Note:** Do **not** include `panorama-licensing-mode-on` in `plugin-op-commands` for Method 2. When using `aws-gwlb-associate-vpce`, the `aws-gwlb-overlay-routing:enable` parameter is not needed.
+In this example, each Availability Zone has a dedicated GWLB endpoint per traffic flow, and all endpoints for the same traffic type are mapped to the same sub-interface:
+
+| Sub-Interface | Traffic Flow | Endpoints |
+|---|---|---|
+| `ethernet1/1.10` | Inbound | AZ-A + AZ-B inbound endpoints |
+| `ethernet1/1.20` | Outbound | AZ-A + AZ-B outbound endpoints |
+| `ethernet1/1.30` | East-West | AZ-A + AZ-B east-west endpoints |
+
+> **Important: Multi-AZ Endpoint Mapping** — Each Availability Zone should have its own GWLB endpoint for each traffic flow (inbound, outbound, east-west). **All firewalls receive all endpoint mappings regardless of which AZ they are deployed in.** A firewall in AZ-A still gets the AZ-B endpoint mappings in its bootstrap configuration — the GWLB handles routing traffic to the correct AZ.
+
+> **Note:** `aws-gwlb-overlay-routing:enable` is still required alongside `aws-gwlb-associate-vpce` — overlay routing controls GENEVE encapsulation handling, while endpoint association controls sub-interface mapping. They serve different purposes. Do **not** include `panorama-licensing-mode-on` in `plugin-op-commands` for Method 2.
 
 > **Palo Alto Docs:** [Associate a VPC Endpoint with a VM-Series Interface](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface)
 
@@ -854,6 +896,7 @@ Without this workaround, your firewalls may lose some IP-tag information, which 
 | `aws-gwlb-inspect:enable` | AWS GWLB inspection |
 | `aws-gwlb-overlay-routing:enable` | GWLB overlay routing |
 | `advance-routing:enable` | Advanced routing (PAN-OS 11.0+) |
+| `aws-gwlb-associate-vpce:<vpce-id>@<sub-if>` | Maps a GWLB endpoint to a sub-interface for traffic flow separation |
 
 ### Bootstrap Package Directory Structure (Methods 3-4)
 

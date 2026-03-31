@@ -68,6 +68,8 @@ The deployment profile defines the firewall model, vCPU allocation, and subscrip
 
 To manage existing profiles, go to **Assets > Software NGFW Credits > Deployment Profiles**. You can edit token counts, modify subscriptions, or deactivate profiles.
 
+> **Note:** Deployment profiles are defined by **licensing tier and vCPU count**, not by region, cloud, or individual firewall. Multiple firewalls with the same licensing requirements and vCPU allocation can share a single deployment profile — there is no need to create one per firewall. Group your deployment profiles by function and vCPU count (e.g., one profile for all 4-vCPU inspection firewalls, another for 8-vCPU firewalls with different subscriptions). You can always create additional profiles later if requirements diverge.
+
 ### 3. Create a Device Group on Panorama
 
 > **Palo Alto Docs:** [Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups)
@@ -174,9 +176,18 @@ Create NSGs that allow the required traffic between the firewall management subn
 
 ### 9. Accept the Azure Marketplace Subscription
 
-You must accept the marketplace terms before deploying VM-Series instances. This is a one-time action per Azure subscription per plan.
+You must accept the Azure Marketplace terms before deploying VM-Series instances. This is a one-time action per Azure subscription per plan.
 
-Accept terms via the Azure CLI for each plan you intend to use:
+**Via Azure Portal:**
+
+1. Navigate to the [Azure Marketplace — Palo Alto VM-Series](https://portal.azure.com/#view/Microsoft_Azure_Marketplace/MarketplaceOffersBlade/searchQuery/palo%20alto%20vm-series).
+2. Select the **VM-Series Next-Generation Firewall** listing (publisher: Palo Alto Networks).
+3. Choose your plan (BYOL, Bundle 1, or Bundle 2) and click **Create**.
+4. Accept the terms on the first page of the deployment wizard. You do not need to complete the deployment.
+
+**Via Azure CLI:**
+
+Accept terms for each plan you intend to use:
 
 ```bash
 # BYOL
@@ -198,13 +209,14 @@ az vm image terms accept \
   --plan bundle2
 ```
 
-To check if terms have already been accepted:
+Check if terms have already been accepted:
 
 ```bash
 az vm image terms show \
   --publisher paloaltonetworksgx \
   --offer vmseries-flex \
-  --plan byol
+  --plan byol \
+  --query 'accepted'
 ```
 
 ### 10. Discover the VM-Series Azure Image

@@ -68,6 +68,8 @@ The deployment profile defines the firewall model, vCPU allocation, and subscrip
 
 To manage existing profiles, go to **Assets > Software NGFW Credits > Deployment Profiles**. You can edit token counts, modify subscriptions, or deactivate profiles.
 
+> **Note:** Deployment profiles are defined by **licensing tier and vCPU count**, not by region, cloud, or individual firewall. Multiple firewalls with the same licensing requirements and vCPU allocation can share a single deployment profile — there is no need to create one per firewall. Group your deployment profiles by function and vCPU count (e.g., one profile for all 4-vCPU inspection firewalls, another for 8-vCPU firewalls with different subscriptions). You can always create additional profiles later if requirements diverge.
+
 ### 3. Create a Device Group on Panorama
 
 > **Palo Alto Docs:** [Manage Device Groups](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-device-groups)
@@ -208,15 +210,32 @@ gcloud compute firewall-rules create allow-mgmt-access \
 
 ### 9. Accept the GCP Marketplace Subscription
 
-You must accept the marketplace terms before launching instances. This is a one-time action per GCP project per product listing.
+You must accept the GCP Marketplace terms before launching VM-Series instances. This is a one-time action per GCP project per product listing.
 
-1. Navigate to the [GCP Marketplace](https://console.cloud.google.com/marketplace).
-2. Search for **Palo Alto Networks VM-Series**.
-3. Select the appropriate listing for your license model (BYOL or PAYG).
-4. Click **Launch** or **Get Started**.
-5. Accept the terms and conditions.
+**Via GCP Console:**
 
-> **Note:** You do not need to complete the deployment from the Marketplace page -- accepting the terms is sufficient. You can then deploy via Terraform, gcloud CLI, or the GCP Console.
+1. Navigate to the VM-Series marketplace listing for your license model:
+   - [VM-Series Flex BYOL](https://console.cloud.google.com/marketplace/product/paloaltonetworksgcp-public/vmseries-flex-byol)
+   - [VM-Series Flex Bundle 1 (PAYG)](https://console.cloud.google.com/marketplace/product/paloaltonetworksgcp-public/vmseries-flex-bundle1)
+   - [VM-Series Flex Bundle 2 (PAYG)](https://console.cloud.google.com/marketplace/product/paloaltonetworksgcp-public/vmseries-flex-bundle2)
+2. Click **Launch** or **Get Started**.
+3. Accept the terms and conditions. You do not need to complete the deployment from the Marketplace page.
+
+**Via gcloud CLI:**
+
+List available VM-Series images to verify access:
+
+```bash
+# List available VM-Series BYOL images
+gcloud compute images list \
+  --project paloaltonetworksgcp-public \
+  --filter="name~'vmseries-flex-byol'" \
+  --sort-by="~creationTimestamp" \
+  --limit=5 \
+  --format="table(name,creationTimestamp,status)"
+```
+
+> **Note:** Unlike AWS and Azure, GCP Marketplace terms are accepted through the console. If the `gcloud compute images list` command returns images, your project has access. If it returns empty results, accept the terms via the console links above.
 
 ### 10. Discover the VM-Series GCP Image
 
