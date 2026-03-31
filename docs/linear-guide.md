@@ -419,7 +419,7 @@ bootstrap_options = {
   # ── Minimum required values ──────────────────────────────────────
   plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
   auth-key                              = "YOUR-AUTH-KEY-HERE"
-  panorama-server                       = "10.255.247.51"
+  panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
   dgname                                = "YOUR-DG-HERE"
   tplname                               = "YOUR-STACK-HERE"
 
@@ -427,7 +427,7 @@ bootstrap_options = {
   mgmt-interface-swap                   = "enable"
 
   # ── Optional: secondary Panorama ─────────────────────────────────
-  panorama-server-2                     = "10.255.247.151"
+  panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
 
   # ── Optional: DHCP settings ──────────────────────────────────────
   dhcp-send-hostname                    = "yes"
@@ -463,7 +463,7 @@ Key points:
 If not using Terraform, pass the same parameters as a semicolon-delimited string in the EC2 User Data field:
 
 ```
-mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=YOUR-AUTH-KEY-HERE;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
+mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=YOUR-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
 > **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
@@ -506,7 +506,7 @@ Gather the following before proceeding:
 | Information | Source | Example |
 |---|---|---|
 | **Auth Code** | [Deployment profile](#2-create-a-deployment-profile) in the Customer Support Portal | `D1234567` |
-| **Panorama IP(s)** | Primary (and optional secondary) Panorama management IP | `10.255.247.51` |
+| **Panorama IP(s)** | Primary (and optional secondary) Panorama management IP | `YOUR-PANORAMA-SERVER-1-HERE` |
 | **Device Group** | [Device Group](#3-create-a-device-group-on-panorama) name on Panorama | `YOUR-DG-HERE` |
 | **Template Stack** | [Template Stack](#4-create-a-template-stack-on-panorama) name on Panorama (**not** a Template) | `YOUR-STACK-HERE` |
 
@@ -531,7 +531,7 @@ bootstrap_options = {
   # ── Minimum required values ──────────────────────────────────────
   authcodes                             = "D1234567"
   vm-auth-key                           = "YOUR-VM-AUTH-KEY-HERE"
-  panorama-server                       = "10.255.247.51"
+  panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
   dgname                                = "YOUR-DG-HERE"
   tplname                               = "YOUR-STACK-HERE"
 
@@ -540,7 +540,7 @@ bootstrap_options = {
   plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
 
   # ── Optional: secondary Panorama ─────────────────────────────────
-  panorama-server-2                     = "10.255.247.151"
+  panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
 
   # ── Optional: DHCP settings ──────────────────────────────────────
   dhcp-send-hostname                    = "yes"
@@ -574,7 +574,7 @@ Key differences from Method 1:
 ### Step 2b: AWS User Data One-Liner
 
 ```
-authcodes=D1234567;vm-auth-key=YOUR-VM-AUTH-KEY-HERE;panorama-server=10.255.247.51;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
+authcodes=D1234567;vm-auth-key=YOUR-VM-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
 > **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
@@ -646,8 +646,8 @@ Alternatively, create the bucket and folders through the [AWS S3 Console](https:
 
 ```
 type=dhcp
-panorama-server=10.255.247.51
-panorama-server-2=10.255.247.151
+panorama-server=YOUR-PANORAMA-SERVER-1-HERE
+panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE
 tplname=YOUR-STACK-HERE
 dgname=YOUR-DG-HERE
 vm-auth-key=YOUR-VM-AUTH-KEY-HERE
@@ -668,7 +668,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 | Parameter | Description | Example |
 |---|---|---|
 | `type` | IP assignment method | `dhcp` or `static` |
-| `panorama-server` | Primary Panorama IP | `10.255.247.51` |
+| `panorama-server` | Primary Panorama IP | `YOUR-PANORAMA-SERVER-1-HERE` |
 | `tplname` | Template Stack name on Panorama (**not** a Template) | `YOUR-STACK-HERE` |
 | `dgname` | Device Group name on Panorama | `YOUR-DG-HERE` |
 | `vm-auth-key` | VM auth key generated on Panorama | `YOUR-VM-AUTH-KEY-HERE` |
@@ -677,7 +677,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 
 | Parameter | Description | Example |
 |---|---|---|
-| `panorama-server-2` | Secondary Panorama IP (HA pair) | `10.255.247.151` |
+| `panorama-server-2` | Secondary Panorama IP (HA pair) | `YOUR-PANORAMA-2-SERVER-HERE` |
 | `hostname` | Desired firewall hostname | `fw-prod-01` |
 | `dns-primary` | Primary DNS server | `169.254.169.253` |
 | `vm-series-auto-registration-pin-id` | PIN ID for device certificate auto-registration | `YOUR-PIN-ID-HERE` |

@@ -631,7 +631,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   # ── Minimum required values ──────────────────────────────────────
   plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
   auth-key                              = "&lt;PANORAMA-GENERATED-AUTH-KEY&gt;"
-  panorama-server                       = "10.255.247.51"
+  panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
   dgname                                = "YOUR-DG-HERE"
   tplname                               = "YOUR-STACK-HERE"
 
@@ -639,7 +639,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   mgmt-interface-swap                   = "enable"
 
   # ── Optional: secondary Panorama ─────────────────────────────────
-  panorama-server-2                     = "10.255.247.151"
+  panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
 
   # ── Optional: DHCP settings ──────────────────────────────────────
   dhcp-send-hostname                    = "yes"
@@ -669,7 +669,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 </div>
 
 <h3>Step 5b: AWS User Data One-Liner</h3>
-<pre><code>mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=&lt;KEY&gt;;panorama-server=10.255.247.51;panorama-server-2=10.255.247.151;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<pre><code>mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=&lt;KEY&gt;;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
 
 <div class="note">No spaces around <code>=</code>. AWS supports semicolons or newlines as delimiters.</div>
 
@@ -711,7 +711,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 <table>
   <tr><th>Information</th><th>Source</th><th>Example</th></tr>
   <tr><td><strong>Auth Code</strong></td><td><a href="#prereq-deployment-profile">Deployment profile</a> in the Customer Support Portal</td><td><code>D1234567</code></td></tr>
-  <tr><td><strong>Panorama IP(s)</strong></td><td>Primary (and optional secondary) Panorama management IP</td><td><code>10.255.247.51</code></td></tr>
+  <tr><td><strong>Panorama IP(s)</strong></td><td>Primary (and optional secondary) Panorama management IP</td><td><code>YOUR-PANORAMA-SERVER-1-HERE</code></td></tr>
   <tr><td><strong>Device Group</strong></td><td><a href="#prereq-device-group">Device Group</a> name on Panorama</td><td><code>YOUR-DG-HERE</code></td></tr>
   <tr><td><strong>Template Stack</strong></td><td><a href="#prereq-template-stack">Template Stack</a> name on Panorama (<strong>not</strong> a Template)</td><td><code>YOUR-STACK-HERE</code></td></tr>
 </table>
@@ -730,7 +730,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   # ── Minimum required values ──────────────────────────────────────
   authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
   vm-auth-key                           = "&lt;YOUR-VM-AUTH-KEY&gt;"
-  panorama-server                       = "10.255.247.51"
+  panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
   dgname                                = "YOUR-DG-HERE"
   tplname                               = "YOUR-STACK-HERE"
 
@@ -739,7 +739,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
 
   # ── Optional: secondary Panorama ─────────────────────────────────
-  panorama-server-2                     = "10.255.247.151"
+  panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
 
   # ── Optional: DHCP settings ──────────────────────────────────────
   dhcp-send-hostname                    = "yes"
@@ -769,7 +769,7 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
 </div>
 
 <h3>Step 2b: AWS User Data One-Liner</h3>
-<pre><code>authcodes=&lt;YOUR-AUTHCODE&gt;;vm-auth-key=&lt;YOUR-VM-AUTH-KEY&gt;;panorama-server=10.255.247.51;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=10.255.247.151;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
+<pre><code>authcodes=&lt;YOUR-AUTHCODE&gt;;vm-auth-key=&lt;YOUR-VM-AUTH-KEY&gt;;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
 <div class="note">No spaces around <code>=</code>. AWS supports semicolons or newlines as delimiters.</div>
 
 <h4>Optional: GWLB Endpoint Mappings to Sub-Interfaces</h4>
@@ -828,8 +828,8 @@ aws s3api put-object --bucket your-bootstrap-bucket --key software/</code></pre>
 
 <h3>Step 2: Create init-cfg.txt</h3>
 <pre><code>type=dhcp
-panorama-server=10.255.247.51
-panorama-server-2=10.255.247.151
+panorama-server=YOUR-PANORAMA-SERVER-1-HERE
+panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE
 tplname=YOUR-STACK-HERE
 dgname=YOUR-DG-HERE
 vm-auth-key=YOUR-VM-AUTH-KEY-HERE
@@ -844,7 +844,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 <table>
   <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
   <tr><td><code>type</code></td><td>IP assignment method</td><td><code>dhcp</code> or <code>static</code></td></tr>
-  <tr><td><code>panorama-server</code></td><td>Primary Panorama IP</td><td><code>10.255.247.51</code></td></tr>
+  <tr><td><code>panorama-server</code></td><td>Primary Panorama IP</td><td><code>YOUR-PANORAMA-SERVER-1-HERE</code></td></tr>
   <tr><td><code>tplname</code></td><td>Template Stack name on Panorama (<strong>not</strong> a Template)</td><td><code>YOUR-STACK-HERE</code></td></tr>
   <tr><td><code>dgname</code></td><td>Device Group name on Panorama</td><td><code>YOUR-DG-HERE</code></td></tr>
   <tr><td><code>vm-auth-key</code></td><td>VM auth key generated on Panorama</td><td><code>YOUR-VM-AUTH-KEY-HERE</code></td></tr>
@@ -853,7 +853,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 <h4>Optional Parameters</h4>
 <table>
   <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
-  <tr><td><code>panorama-server-2</code></td><td>Secondary Panorama IP (HA pair)</td><td><code>10.255.247.151</code></td></tr>
+  <tr><td><code>panorama-server-2</code></td><td>Secondary Panorama IP (HA pair)</td><td><code>YOUR-PANORAMA-2-SERVER-HERE</code></td></tr>
   <tr><td><code>hostname</code></td><td>Desired firewall hostname</td><td><code>fw-prod-01</code></td></tr>
   <tr><td><code>dns-primary</code></td><td>Primary DNS server</td><td><code>169.254.169.253</code></td></tr>
   <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>PIN ID for device certificate auto-registration</td><td><code>81a75f2a-...</code></td></tr>
