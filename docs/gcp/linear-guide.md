@@ -1,8 +1,8 @@
-# VM-Series Firewall Bootstrap Guide (AWS)
+# VM-Series Firewall Bootstrap Guide (GCP)
 
-A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on AWS. Covers all four bootstrap methods in order of preference: Panorama licensing plugin, simple user data bootstrap, storage-account-only bootstrap, and full bootstrap package.
+A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on GCP. Covers all four bootstrap methods in order of preference: Panorama licensing plugin, simple metadata bootstrap, GCS bucket basic bootstrap, and GCS full bootstrap with bootstrap.xml.
 
-> **Scope:** AWS-focused. Azure and GCP guidance coming in a future revision.
+> **See also:** [AWS Guide](../aws/linear-guide.md) | [Azure Guide](../azure/linear-guide.md)
 
 ---
 
@@ -10,9 +10,9 @@ A step-by-step guide to bootstrapping Palo Alto Networks VM-Series firewalls on 
 
 1. [Prerequisites Checklist](#prerequisites-checklist)
 2. [Method 1: Panorama Licensing Plugin (Preferred)](#method-1-panorama-licensing-plugin-preferred)
-3. [Method 2: Simple Bootstrap via User Data](#method-2-simple-bootstrap-via-user-data-vm-auth-key--authcode)
-4. [Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode](#method-3-s3-bucket-basic-bootstrap-with-init-cfg-and-authcode)
-5. [Method 4: S3 Full Bootstrap with bootstrap.xml](#method-4-s3-full-bootstrap-with-bootstrapxml)
+3. [Method 2: Simple Bootstrap via Instance Metadata](#method-2-simple-bootstrap-via-instance-metadata-vm-auth-key--authcode)
+4. [Method 3: GCS Bucket Basic Bootstrap with init-cfg and authcode](#method-3-gcs-bucket-basic-bootstrap-with-init-cfg-and-authcode)
+5. [Method 4: GCS Full Bootstrap with bootstrap.xml](#method-4-gcs-full-bootstrap-with-bootstrapxml)
 
 ---
 
@@ -26,14 +26,12 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 4. [ ] [**4 Template Stack**](#4-create-a-template-stack-on-panorama) — created on Panorama ([Manage Templates and Template Stacks](https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks))
 5. [ ] [**5 Auth Code**](#5-obtain-the-auth-code-for-bootstrap-definitions) — obtained for bootstrap definitions ([Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile))
 6. [ ] [**6 Auto-Registration PIN ID & PIN Value**](#6-generate-auto-registration-pin-id-and-pin-value) — generated for device certificates ([Install a Device Certificate](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall))
-7. [ ] [**7 Backhaul Connectivity to Panorama**](#7-establish-backhaul-connectivity-to-panorama) — Direct Connect, ExpressRoute, VPN, or peering established
-8. [ ] [**8 Security Groups / NSGs / Firewall Rules**](#8-configure-security-groups--nsgs--firewall-rules) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
-9. [ ] [**9 AWS Marketplace Subscription**](#9-accept-the-aws-marketplace-subscription) — accepted for your license model
-10. [ ] [**10 VM-Series AMI (AWS)**](#10-discover-the-vm-series-ami) — identified for your region
-11. [ ] [**11 Azure Marketplace Subscription**](#11-accept-the-azure-marketplace-subscription) — accepted for your license model
-12. [ ] [**12 VM-Series Image (Azure)**](#12-discover-the-vm-series-azure-image) — identified for your region
-13. [ ] [**13 Network Connectivity**](#13-ensure-network-connectivity) — management interface can reach Panorama and licensing servers
-14. [ ] [**14 Licensing API Key**](#14-set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
+7. [ ] [**7 Backhaul Connectivity to Panorama**](#7-establish-backhaul-connectivity-to-panorama) — Cloud Interconnect, Cloud VPN, VPC Peering, or Shared VPC established
+8. [ ] [**8 VPC Firewall Rules**](#8-configure-vpc-firewall-rules) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
+9. [ ] [**9 GCP Marketplace Subscription**](#9-accept-the-gcp-marketplace-subscription) — accepted for your license model
+10. [ ] [**10 VM-Series GCP Image**](#10-discover-the-vm-series-gcp-image) — identified from Marketplace or public project
+11. [ ] [**11 Network Connectivity**](#11-ensure-network-connectivity) — management interface can reach Panorama and licensing servers
+12. [ ] [**12 Licensing API Key**](#12-set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
 
 ---
 
@@ -60,7 +58,7 @@ The deployment profile defines the firewall model, vCPU allocation, and subscrip
 1. In the Customer Support Portal, navigate to **Assets > Software NGFW Credits**.
 2. Select your credit pool and click **Create Deployment Profile**.
 3. Configure the profile:
-   - **Profile Name** — descriptive name (e.g., `aws-gwlb-prod`)
+   - **Profile Name** — descriptive name (e.g., `gcp-prod`)
    - **Firewall Model** — select the VM-Series model (e.g., VM-300, VM-500)
    - **vCPU Count** — number of vCPUs to allocate
    - **Subscriptions** — select Threat Prevention, WildFire, URL Filtering, DNS Security, etc.
@@ -103,7 +101,7 @@ The Template Stack holds network, device, and system-level configuration that is
 
 To create a base template:
 1. Click **Add** (not Add Stack) on the **Panorama > Templates** page.
-2. Name it (e.g., `TPL-BASE-AWS`) and click **OK**.
+2. Name it (e.g., `TPL-BASE-GCP`) and click **OK**.
 3. Configure device/network settings within this template as needed.
 4. Add this template to your stack.
 
@@ -140,25 +138,20 @@ The PIN ID and PIN value allow the VM-Series firewall to automatically pull a de
 
 The firewall management interfaces must have a network path to Panorama. If Panorama is on-premises, establish one of the following:
 
-- **AWS Direct Connect** — dedicated private connection from your data center to AWS
-- **Azure ExpressRoute** — private connection from your data center to Azure
-- **Point-to-Point VPN (IPsec)** — site-to-site VPN tunnel from your data center to the cloud VPC/VNet
+- **Cloud Interconnect (Dedicated)** — dedicated private connection from your data center to GCP
+- **Cloud Interconnect (Partner)** — partner-facilitated private connection to GCP
+- **Cloud VPN** — IPsec VPN tunnel from your data center to the VPC
 
-If Panorama is hosted in AWS, establish connectivity between the firewall VPC and the Panorama VPC:
+If Panorama is hosted in GCP, establish connectivity between the firewall VPC and the Panorama VPC:
 
-- **AWS Transit Gateway (TGW)** — attach both VPCs to a shared TGW and configure route tables
 - **VPC Peering** — create a direct peering connection between the firewall VPC and the Panorama VPC
-
-If Panorama is hosted in Azure:
-
-- **VNet Peering** — peer the firewall VNet with the Panorama VNet
-- **Azure Virtual WAN / vHub** — connect both VNets through a Virtual WAN hub
+- **Shared VPC** — place both the firewall and Panorama in the same Shared VPC for simplified networking
 
 > **Important:** Verify routing is in place end-to-end. The firewall management subnet must have a route to the Panorama management IP, and Panorama must have a return route to the firewall management subnet. Test with a simple connectivity check (e.g., `ping` or `nc -zv <panorama-ip> 3978`) from an instance in the firewall management subnet before deploying.
 
-### 8. Configure Security Groups / NSGs / Firewall Rules
+### 8. Configure VPC Firewall Rules
 
-Create security group (AWS), NSG (Azure), or firewall rules (GCP) that allow the required traffic between the firewall management subnets and Panorama. These rules must be applied to **all** management subnets where firewalls will be deployed.
+Create VPC firewall rules that allow the required traffic between the firewall management subnets and Panorama. These rules must be applied to **all** management subnets where firewalls will be deployed.
 
 > For the full list of ports used by Panorama, see [Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama).
 
@@ -166,153 +159,87 @@ Create security group (AWS), NSG (Azure), or firewall rules (GCP) that allow the
 
 | Direction | Protocol | Port | Source | Destination | Purpose |
 |---|---|---|---|---|---|
-| Outbound | TCP | 3978 | Firewall mgmt subnet(s) | Panorama IP(s) | Device registration and config sync |
-| Outbound | TCP | 28443 | Firewall mgmt subnet(s) | Panorama IP(s) | Panorama-to-device communication (PAN-OS 8.1+) |
-| Inbound | TCP | 3978 | Panorama IP(s) | Firewall mgmt subnet(s) | Panorama-initiated connections |
-| Inbound | TCP | 28443 | Panorama IP(s) | Firewall mgmt subnet(s) | Panorama-initiated connections |
+| Egress | TCP | 3978 | Firewall mgmt subnet(s) | Panorama IP(s) | Device registration and config sync |
+| Egress | TCP | 28443 | Firewall mgmt subnet(s) | Panorama IP(s) | Panorama-to-device communication (PAN-OS 8.1+) |
+| Ingress | TCP | 3978 | Panorama IP(s) | Firewall mgmt subnet(s) | Panorama-initiated connections |
+| Ingress | TCP | 28443 | Panorama IP(s) | Firewall mgmt subnet(s) | Panorama-initiated connections |
 
 **Management Access (required for UI/SSH access to firewalls):**
 
 | Direction | Protocol | Port | Source | Destination | Purpose |
 |---|---|---|---|---|---|
-| Inbound | TCP | 443 | On-prem or cloud mgmt subnets | Firewall mgmt subnet(s) | Web UI (HTTPS) access |
-| Inbound | TCP | 22 | On-prem or cloud mgmt subnets | Firewall mgmt subnet(s) | SSH access |
+| Ingress | TCP | 443 | On-prem or cloud mgmt subnets | Firewall mgmt subnet(s) | Web UI (HTTPS) access |
+| Ingress | TCP | 22 | On-prem or cloud mgmt subnets | Firewall mgmt subnet(s) | SSH access |
 
-> **Note:** Apply these rules to every management subnet across all availability zones where firewalls will be deployed. If using auto-scaling, ensure new subnets are pre-configured with these rules. Also ensure the Panorama-side security groups/NSGs allow inbound traffic from the firewall management subnets on ports 3978 and 28443.
-
-### 9. Accept the AWS Marketplace Subscription
-
-You must accept the marketplace subscription before launching instances. This is a one-time action per AWS account per product code.
-
-Visit the AWS Marketplace listing for your chosen license model and click **Continue to Subscribe**, then **Accept Terms**.
-
-Alternatively, check subscription status via CLI:
+Example gcloud commands to create these firewall rules:
 
 ```bash
-aws marketplace-catalog list-entities \
-  --catalog AWSMarketplace \
-  --entity-type Offer \
-  --query 'EntitySummaryList[?starts_with(Name, `Palo Alto`)].{Name:Name, EntityId:EntityId}'
+# Allow Panorama communication from firewalls
+gcloud compute firewall-rules create allow-fw-to-panorama \
+  --direction=EGRESS \
+  --priority=1000 \
+  --network=YOUR-VPC \
+  --action=ALLOW \
+  --rules=tcp:3978,tcp:28443 \
+  --destination-ranges=YOUR-PANORAMA-IP/32
+
+# Allow Panorama-initiated connections to firewalls
+gcloud compute firewall-rules create allow-panorama-to-fw \
+  --direction=INGRESS \
+  --priority=1000 \
+  --network=YOUR-VPC \
+  --action=ALLOW \
+  --rules=tcp:3978,tcp:28443 \
+  --source-ranges=YOUR-PANORAMA-IP/32 \
+  --target-tags=vm-series
+
+# Allow management access (SSH and HTTPS)
+gcloud compute firewall-rules create allow-mgmt-access \
+  --direction=INGRESS \
+  --priority=1000 \
+  --network=YOUR-VPC \
+  --action=ALLOW \
+  --rules=tcp:22,tcp:443 \
+  --source-ranges=YOUR-MGMT-CIDR \
+  --target-tags=vm-series
 ```
 
-### 10. Discover the VM-Series AMI
+> **Note:** Apply these rules to every management subnet where firewalls will be deployed. Use network tags (e.g., `vm-series`) to scope the rules to firewall instances. Also ensure firewall rules on the Panorama side allow inbound traffic from the firewall management subnets on ports 3978 and 28443.
 
-Find the latest VM-Series image for your region:
+### 9. Accept the GCP Marketplace Subscription
+
+You must accept the marketplace terms before launching instances. This is a one-time action per GCP project per product listing.
+
+1. Navigate to the [GCP Marketplace](https://console.cloud.google.com/marketplace).
+2. Search for **Palo Alto Networks VM-Series**.
+3. Select the appropriate listing for your license model (BYOL or PAYG).
+4. Click **Launch** or **Get Started**.
+5. Accept the terms and conditions.
+
+> **Note:** You do not need to complete the deployment from the Marketplace page -- accepting the terms is sufficient. You can then deploy via Terraform, gcloud CLI, or the GCP Console.
+
+### 10. Discover the VM-Series GCP Image
+
+Find the available VM-Series images from the Palo Alto Networks public project:
 
 ```bash
-# List all available VM-Series BYOL AMIs in us-west-2
-aws ec2 describe-images \
-  --owners aws-marketplace \
-  --filters "Name=product-code,Values=6njl1pau431dv1qxipg63mvah" \
-             "Name=state,Values=available" \
-  --query 'Images | sort_by(@, &CreationDate) | [-5:].{Name:Name, ImageId:ImageId, Created:CreationDate}' \
-  --output table \
-  --region us-west-2
-
-# For PAYG (bundle2) images, use product code: hd44w1chf26uv4p52cdynb2o
+# List all available VM-Series Flex images
+gcloud compute images list \
+  --project paloaltonetworksgx-public \
+  --filter="name~'vmseries-flex'" \
+  --format="table(name, creationTimestamp)"
 ```
 
-Common product codes:
+Alternatively, browse the available images through the GCP Marketplace listing for VM-Series.
 
-| License Model | Product Code |
-|---|---|
-| BYOL | `6njl1pau431dv1qxipg63mvah` |
-| Bundle 1 (PAYG) | `e9yfvyj3uag5uo5j2hjikv74n` |
-| Bundle 2 (PAYG) | `hd44w1chf26uv4p52cdynb2o` |
-
-### 11. Accept the Azure Marketplace Subscription
-
-> **Palo Alto Docs:** [About the VM-Series Firewall on Azure](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure)
-
-You must accept the Azure Marketplace terms before deploying VM-Series instances. This is a one-time action per Azure subscription per offer/plan combination.
-
-Accept the terms via Azure CLI:
-
-```bash
-# Accept terms for BYOL
-az vm image terms accept \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --plan byol
-
-# Accept terms for PAYG (Bundle 1)
-az vm image terms accept \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --plan bundle1
-
-# Accept terms for PAYG (Bundle 2)
-az vm image terms accept \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --plan bundle2
-```
-
-To check if terms are already accepted:
-
-```bash
-az vm image terms show \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --plan byol
-```
-
-### 12. Discover the VM-Series Azure Image
-
-List available VM-Series images in the Azure Marketplace:
-
-```bash
-# List all available VM-Series offers
-az vm image list \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --all \
-  --output table
-
-# List available SKUs/plans for the vmseries-flex offer
-az vm image list-skus \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --location eastus \
-  --output table
-
-# List available versions for a specific SKU (e.g., byol)
-az vm image list \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --sku byol \
-  --all \
-  --output table
-
-# Show details of a specific image version
-az vm image show \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --sku byol \
-  --version 11.1.4 \
-  --location eastus
-```
-
-Common Azure Marketplace values:
-
-| Field | Value |
-|---|---|
-| Publisher | `paloaltonetworksgx` |
-| Offer | `vmseries-flex` |
-| BYOL SKU | `byol` |
-| Bundle 1 SKU | `bundle1` |
-| Bundle 2 SKU | `bundle2` |
-
-> **Note:** The `vmseries-flex` offer supports Software NGFW credits. For legacy model-based licensing, the offer may be `vmseries1` — check with your Palo Alto account team if unsure.
-
-### 13. Ensure Network Connectivity
+### 11. Ensure Network Connectivity
 
 The firewall management interface needs:
 - Outbound HTTPS (443) to Panorama (if using Panorama-managed bootstrap)
 - Outbound HTTPS (443) to the Palo Alto licensing server (`updates.paloaltonetworks.com`) for license activation and device certificate retrieval
 - DNS resolution
 
-### 14. Set the Licensing API Key on Panorama
+### 12. Set the Licensing API Key on Panorama
 
 > **Palo Alto Docs:** [Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key)
 
@@ -363,14 +290,14 @@ This is the recommended method for production and auto-scaling environments. Pan
 - Panorama 10.0.0 or later
 - VM-Series plugin 2.0.4 or later (if managing NSX-based firewalls)
 - VM-Series firewalls running PAN-OS 9.1.0 or later
-- Licensing API key already configured on Panorama (see [§14 Licensing API Key](#14-set-the-licensing-api-key-on-panorama))
+- Licensing API key already configured on Panorama (see [§12 Licensing API Key](#12-set-the-licensing-api-key-on-panorama))
 - Panorama must have internet access to `updates.paloaltonetworks.com` for license communication
 
 ### Step 2: Create a Bootstrap Definition
 
 1. Go to **Panorama > SW Firewall License > Bootstrap Definitions**.
 2. Click **Add**.
-3. Enter a **Name** for the bootstrap definition (e.g., `bsd-aws-prod`).
+3. Enter a **Name** for the bootstrap definition (e.g., `bsd-gcp-prod`).
 4. Enter the **Auth Code** from your [deployment profile](#2-create-a-deployment-profile) (format: `D1234567`).
 5. Optionally enter a **Description** to identify the purpose of this definition.
 6. Click **OK**.
@@ -385,7 +312,7 @@ This is the recommended method for production and auto-scaling environments. Pan
 1. Go to **Panorama > SW Firewall License > License Managers**.
 2. Click **Add**.
 3. Configure the following fields:
-   - **Name** — e.g., `lm-aws-prod`
+   - **Name** — e.g., `lm-gcp-prod`
    - **Device Group** — select the device group for the firewalls (e.g., `YOUR-DG-HERE`)
    - **Template Stack** — select the template stack (e.g., `YOUR-STACK-HERE`)
    - **Bootstrap Definition** — select the definition created in Step 2
@@ -408,23 +335,18 @@ This is the recommended method for production and auto-scaling environments. Pan
 
 > **Important:** The `auth-key` shown here is generated by the licensing plugin and is **different** from a manually created VM auth key (`request bootstrap vm-auth-key generate`). Do not confuse the two.
 
-### Step 5a: Configure Terraform bootstrap_options
+### Step 5a: Configure Terraform Metadata
 
-> **Note:** This example is for an **AWS** deployment using GWLB with management interface swap. If deploying to **Azure** or **GCP**, the `mgmt-interface-swap`, `aws-gwlb-inspect:enable`, and `aws-gwlb-overlay-routing:enable` parameters are not required.
-
-Use the Panorama-generated values in your Terraform configuration:
+Use the Panorama-generated values in your Terraform configuration. In GCP, bootstrap parameters are passed as instance metadata:
 
 ```hcl
-bootstrap_options = {
+metadata = {
   # ── Minimum required values ──────────────────────────────────────
-  plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
+  plugin-op-commands                    = "panorama-licensing-mode-on"
   auth-key                              = "YOUR-AUTH-KEY-HERE"
   panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
   dgname                                = "YOUR-DG-HERE"
   tplname                               = "YOUR-STACK-HERE"
-
-  # ── AWS-specific options ─────────────────────────────────────────
-  mgmt-interface-swap                   = "enable"
 
   # ── Optional: secondary Panorama ─────────────────────────────────
   panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
@@ -454,50 +376,50 @@ bootstrap_options = {
 > **Important:** The `vm-series-auto-registration-pin-id` and `vm-series-auto-registration-pin-value` parameters are optional but are a **best practice** for automatically installing a device certificate on the firewall during bootstrap.
 
 Key points:
-- `plugin-op-commands` **must** include `panorama-licensing-mode-on` as the first command. Additional commands like `aws-gwlb-inspect:enable` and `aws-gwlb-overlay-routing:enable` are AWS GWLB-specific.
+- `plugin-op-commands` **must** include `panorama-licensing-mode-on` as the first command
 - The `auth-key` is generated by the licensing plugin, **not** a manually created VM auth key
 - Do **not** include `authcodes` or `vm-auth-key` when using this method
 
-### Step 5b: AWS User Data One-Liner
+### Step 5b: gcloud Instance Metadata
 
-If not using Terraform, pass the same parameters as a semicolon-delimited string in the EC2 User Data field:
+If not using Terraform, pass the same parameters as metadata key-value pairs using the `--metadata` flag:
 
-```
-mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=YOUR-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
-```
-
-> **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
-
-#### Optional: GWLB Endpoint Mappings to Sub-Interfaces
-
-You can map AWS Gateway Load Balancer endpoints to specific VM-Series sub-interfaces by adding `aws-gwlb-associate-vpce` entries to the `plugin-op-commands` value. The format is:
-
-```
-aws-gwlb-associate-vpce:<vpce-id>@<sub-interface>
+```bash
+gcloud compute instances create fw-prod-01 \
+  --project=YOUR-PROJECT \
+  --zone=us-central1-a \
+  --machine-type=n2-standard-4 \
+  --image=IMAGE-NAME \
+  --image-project=paloaltonetworksgx-public \
+  --metadata=plugin-op-commands=panorama-licensing-mode-on,auth-key=YOUR-AUTH-KEY-HERE,panorama-server=YOUR-PANORAMA-SERVER-1-HERE,panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE,dgname=YOUR-DG-HERE,tplname=YOUR-STACK-HERE,dhcp-send-hostname=yes,dhcp-send-client-id=yes,dhcp-accept-server-hostname=yes,dhcp-accept-server-domain=yes,vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE,vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
-Example with multiple endpoint-to-subinterface mappings:
+Alternatively, place the semicolon-delimited bootstrap string in a file and use `--metadata-from-file`:
 
+```bash
+# Create bootstrap.txt with the semicolon-delimited string
+cat > bootstrap.txt << 'EOF'
+plugin-op-commands=panorama-licensing-mode-on;auth-key=YOUR-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
+EOF
+
+gcloud compute instances create fw-prod-01 \
+  --project=YOUR-PROJECT \
+  --zone=us-central1-a \
+  --machine-type=n2-standard-4 \
+  --image=IMAGE-NAME \
+  --image-project=paloaltonetworksgx-public \
+  --metadata-from-file=bootstrap-options=bootstrap.txt
 ```
-plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30
-```
 
-In this example:
-- Two VPC endpoints are mapped to sub-interface `ethernet1/1.10`
-- One VPC endpoint is mapped to sub-interface `ethernet1/1.20`
-- One VPC endpoint is mapped to sub-interface `ethernet1/1.30`
-
-> **Note:** When using `aws-gwlb-associate-vpce`, the `aws-gwlb-overlay-routing:enable` parameter is not needed — overlay routing is implicit when endpoints are mapped to sub-interfaces.
-
-> **Palo Alto Docs:** [Associate a VPC Endpoint with a VM-Series Interface](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface)
+> **Rule:** No spaces around `=` signs. GCP metadata supports both individual key-value pairs via `--metadata` and file-based input via `--metadata-from-file`.
 
 ---
 
-## Method 2: Simple Bootstrap via User Data (vm-auth-key + authcode)
+## Method 2: Simple Bootstrap via Instance Metadata (vm-auth-key + authcode)
 
 Use this when you want a quick deployment without the licensing plugin. The firewall registers with Panorama using a manually generated VM auth key and licenses itself using an auth code.
 
-> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **Cloud NAT gateway** (preferred) or with an external IP on the management interface (not recommended -- if an external IP is used, ensure the VPC firewall rules are locked down as tightly as possible).
 
 ### Required Information
 
@@ -522,22 +444,16 @@ This creates a key valid for 1 year (max 8760 hours). To view existing keys:
 request bootstrap vm-auth-key show
 ```
 
-### Step 2a: Configure Terraform bootstrap_options
-
-> **Note:** This example is for an **AWS** deployment using GWLB with management interface swap. If deploying to **Azure** or **GCP**, the `mgmt-interface-swap`, `aws-gwlb-inspect:enable`, and `aws-gwlb-overlay-routing:enable` parameters are not required.
+### Step 2a: Configure Terraform Metadata
 
 ```hcl
-bootstrap_options = {
+metadata = {
   # ── Minimum required values ──────────────────────────────────────
   authcodes                             = "D1234567"
   vm-auth-key                           = "YOUR-VM-AUTH-KEY-HERE"
   panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
   dgname                                = "YOUR-DG-HERE"
   tplname                               = "YOUR-STACK-HERE"
-
-  # ── AWS-specific options ─────────────────────────────────────────
-  mgmt-interface-swap                   = "enable"
-  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
 
   # ── Optional: secondary Panorama ─────────────────────────────────
   panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
@@ -571,40 +487,36 @@ Key differences from Method 1:
 - Uses `authcodes` instead of the licensing plugin auth-key
 - Uses `vm-auth-key` (manually generated) instead of the plugin-generated `auth-key`
 
-### Step 2b: AWS User Data One-Liner
+### Step 2b: gcloud Instance Metadata
 
-```
-authcodes=D1234567;vm-auth-key=YOUR-VM-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
-```
-
-> **Rule:** No spaces around `=` signs. AWS supports semicolons or newlines as delimiters.
-
-#### Optional: GWLB Endpoint Mappings to Sub-Interfaces
-
-The same GWLB endpoint-to-subinterface mappings from Method 1 apply here. Add `aws-gwlb-associate-vpce` entries to `plugin-op-commands`:
-
-```
-plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30
+```bash
+gcloud compute instances create fw-prod-01 \
+  --project=YOUR-PROJECT \
+  --zone=us-central1-a \
+  --machine-type=n2-standard-4 \
+  --image=IMAGE-NAME \
+  --image-project=paloaltonetworksgx-public \
+  --metadata=authcodes=D1234567,vm-auth-key=YOUR-VM-AUTH-KEY-HERE,panorama-server=YOUR-PANORAMA-SERVER-1-HERE,dgname=YOUR-DG-HERE,tplname=YOUR-STACK-HERE,panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE,dhcp-send-hostname=yes,dhcp-send-client-id=yes,dhcp-accept-server-hostname=yes,dhcp-accept-server-domain=yes,vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE,vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
 
-> **Note:** Do **not** include `panorama-licensing-mode-on` in `plugin-op-commands` for Method 2. When using `aws-gwlb-associate-vpce`, the `aws-gwlb-overlay-routing:enable` parameter is not needed.
+> **Rule:** No spaces around `=` signs. GCP metadata supports both individual key-value pairs via `--metadata` and file-based input via `--metadata-from-file`.
 
-> **Palo Alto Docs:** [Associate a VPC Endpoint with a VM-Series Interface](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface)
+> **Note:** Do **not** include `panorama-licensing-mode-on` in `plugin-op-commands` for Method 2.
 
 ---
 
-## Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode
+## Method 3: GCS Bucket Basic Bootstrap with init-cfg and authcode
 
-Use this when you need a storage-based bootstrap but do not need to bundle PAN-OS software or content updates. The S3 bucket contains only `init-cfg.txt` and the auth code file.
+Use this when you need a storage-based bootstrap but do not need to bundle PAN-OS software or content updates. The GCS bucket contains only `init-cfg.txt` and the auth code file.
 
-> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **Cloud NAT gateway** (preferred) or with an external IP on the management interface (not recommended -- if an external IP is used, ensure the VPC firewall rules are locked down as tightly as possible).
 
-### Step 1: S3 Bucket Directory Structure
+### Step 1: GCS Bucket Directory Structure
 
-The bootstrap S3 bucket requires the following five directories. All five **must** exist, even if empty -- the firewall checks for this structure during bootstrap and will fail if any directory is missing.
+The bootstrap GCS bucket requires the following five directories. All five **must** exist, even if empty -- the firewall checks for this structure during bootstrap and will fail if any directory is missing.
 
 ```
-s3://your-bootstrap-bucket/
+gs://your-bootstrap-bucket/
   config/
   content/
   license/
@@ -614,23 +526,22 @@ s3://your-bootstrap-bucket/
 
 #### Creating the Bucket and Directory Structure
 
-Create the S3 bucket and required directories using the AWS CLI:
+Create the GCS bucket and required directories using gsutil:
 
 ```bash
 # Create the bootstrap bucket
-aws s3 mb s3://your-bootstrap-bucket
+gsutil mb gs://your-bootstrap-bucket
 
-# Create the required directory structure (S3 uses zero-byte objects as folder markers)
-aws s3api put-object --bucket your-bootstrap-bucket --key config/
-aws s3api put-object --bucket your-bootstrap-bucket --key content/
-aws s3api put-object --bucket your-bootstrap-bucket --key license/
-aws s3api put-object --bucket your-bootstrap-bucket --key plugins/
-aws s3api put-object --bucket your-bootstrap-bucket --key software/
+# Create the required directory structure
+# GCS does not have true directories -- create empty marker objects to represent the folder structure
+gsutil cp /dev/null gs://your-bootstrap-bucket/config/
+gsutil cp /dev/null gs://your-bootstrap-bucket/content/
+gsutil cp /dev/null gs://your-bootstrap-bucket/license/
+gsutil cp /dev/null gs://your-bootstrap-bucket/plugins/
+gsutil cp /dev/null gs://your-bootstrap-bucket/software/
 ```
 
-Alternatively, create the bucket and folders through the [AWS S3 Console](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html).
-
-> **AWS Docs:** [Creating a Bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html)
+Alternatively, create the bucket and folders through the [GCP Console](https://console.cloud.google.com/storage).
 
 #### Directory and Required Files
 
@@ -652,7 +563,7 @@ tplname=YOUR-STACK-HERE
 dgname=YOUR-DG-HERE
 vm-auth-key=YOUR-VM-AUTH-KEY-HERE
 hostname=fw-prod-01
-dns-primary=169.254.169.253
+dns-primary=169.254.169.254
 vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE
 vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 ```
@@ -679,7 +590,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE
 |---|---|---|
 | `panorama-server-2` | Secondary Panorama IP (HA pair) | `YOUR-PANORAMA-2-SERVER-HERE` |
 | `hostname` | Desired firewall hostname | `fw-prod-01` |
-| `dns-primary` | Primary DNS server | `169.254.169.253` |
+| `dns-primary` | Primary DNS server | `169.254.169.254` |
 | `vm-series-auto-registration-pin-id` | PIN ID for device certificate auto-registration | `YOUR-PIN-ID-HERE` |
 | `vm-series-auto-registration-pin-value` | PIN value for device certificate auto-registration | `YOUR-PIN-VALUE-HERE` |
 
@@ -695,57 +606,94 @@ D1234567
 
 > **Palo Alto Docs:** [Prepare the Bootstrap Package](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package)
 
-### Step 4: Create an IAM Instance Profile
+### Step 4: Upload Files to GCS
 
-The EC2 instance needs an IAM instance profile with a role that grants read access to the S3 bootstrap bucket. Without this, the firewall cannot read the bootstrap files at launch.
+Upload the bootstrap files to the GCS bucket:
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": [
-        "s3:GetObject",
-        "s3:ListBucket"
-      ],
-      "Resource": [
-        "arn:aws:s3:::your-bootstrap-bucket",
-        "arn:aws:s3:::your-bootstrap-bucket/*"
-      ]
-    }
-  ]
+```bash
+# Upload init-cfg.txt to the config/ directory
+gsutil cp init-cfg.txt gs://your-bootstrap-bucket/config/
+
+# Upload the authcodes file to the license/ directory
+gsutil cp authcodes gs://your-bootstrap-bucket/license/
+```
+
+Verify the bucket structure:
+
+```bash
+gsutil ls -r gs://your-bootstrap-bucket/
+```
+
+### Step 5: Create a Service Account and Grant GCS Access
+
+The VM instance needs a service account with read access to the GCS bootstrap bucket. Without this, the firewall cannot read the bootstrap files at launch.
+
+```bash
+# Create a service account for the VM-Series firewall
+gcloud iam service-accounts create vmseries-bootstrap \
+  --display-name="VM-Series Bootstrap Service Account"
+
+# Grant the service account read access to the bootstrap bucket
+gsutil iam ch \
+  serviceAccount:vmseries-bootstrap@YOUR-PROJECT.iam.gserviceaccount.com:roles/storage.objectViewer \
+  gs://your-bootstrap-bucket
+```
+
+Alternatively, grant the `roles/storage.objectViewer` role at the project level if the service account needs access to multiple buckets:
+
+```bash
+gcloud projects add-iam-policy-binding YOUR-PROJECT \
+  --member="serviceAccount:vmseries-bootstrap@YOUR-PROJECT.iam.gserviceaccount.com" \
+  --role="roles/storage.objectViewer"
+```
+
+### Step 6: Launch the Instance
+
+Point the VM-Series instance to the GCS bucket via instance metadata:
+
+```bash
+gcloud compute instances create fw-prod-01 \
+  --project=YOUR-PROJECT \
+  --zone=us-central1-a \
+  --machine-type=n2-standard-4 \
+  --image=IMAGE-NAME \
+  --image-project=paloaltonetworksgx-public \
+  --service-account=vmseries-bootstrap@YOUR-PROJECT.iam.gserviceaccount.com \
+  --scopes=https://www.googleapis.com/auth/devstorage.read_only \
+  --metadata=vmseries-bootstrap-gce-storagebucket=your-bootstrap-bucket
+```
+
+In Terraform, pass the bootstrap bucket via the `metadata` block:
+
+```hcl
+metadata = {
+  vmseries-bootstrap-gce-storagebucket = "your-bootstrap-bucket"
+}
+
+service_account {
+  email  = "vmseries-bootstrap@YOUR-PROJECT.iam.gserviceaccount.com"
+  scopes = ["https://www.googleapis.com/auth/devstorage.read_only"]
 }
 ```
 
-> **AWS Docs:** [IAM Instance Profiles for EC2](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html)
->
-> **Palo Alto Docs:** [Bootstrap the VM-Series Firewall in AWS](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/bootstrap-the-vm-series-firewall-in-aws) -- includes IAM role setup instructions for S3 bootstrap access.
-
-### Step 5: Launch the Instance
-
-Point the VM-Series instance to the S3 bucket via user data:
-
-```
-vmseries-bootstrap-aws-s3bucket=your-bootstrap-bucket
-```
+> **Important:** The metadata key is `vmseries-bootstrap-gce-storagebucket` and the value is the bucket name only (without the `gs://` prefix).
 
 ---
 
-## Method 4: S3 Full Bootstrap with bootstrap.xml
+## Method 4: GCS Full Bootstrap with bootstrap.xml
 
 Use this for zero-touch deployments where the firewall must boot fully configured with a complete PAN-OS configuration, including interfaces, security policies, NAT rules, and routing -- without needing Panorama or SCM. The `bootstrap.xml` file is a full VM-Series configuration file that the firewall applies on first boot.
 
 > **Note:** This method is generally **not used** when Panorama or Strata Cloud Manager are managing the firewalls, since those platforms push configuration to the firewall after bootstrap. Use this method for standalone firewalls or environments where the firewall must operate independently.
 
-> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **Cloud NAT gateway** (preferred) or with an external IP on the management interface (not recommended -- if an external IP is used, ensure the VPC firewall rules are locked down as tightly as possible).
 
-### Step 1: S3 Bucket Directory Structure
+### Step 1: GCS Bucket Directory Structure
 
 Same as Method 3. All five directories must exist:
 
 ```
-s3://your-bootstrap-bucket/
+gs://your-bootstrap-bucket/
   config/
   content/
   license/
@@ -753,7 +701,7 @@ s3://your-bootstrap-bucket/
   software/
 ```
 
-See [Method 3 Step 1](#step-1-s3-bucket-directory-structure) for AWS CLI commands to create the bucket and directory structure.
+See [Method 3 Step 1](#step-1-gcs-bucket-directory-structure) for gsutil commands to create the bucket and directory structure.
 
 #### Directory and Required Files
 
@@ -773,15 +721,32 @@ Same format as Method 3. See the [init-cfg.txt reference](#init-cfgtxt-parameter
 
 Same as Method 3. See [Method 3 Step 3](#step-3-create-the-authcodes-file).
 
-### Step 4: Create an IAM Instance Profile
+### Step 4: Upload Files to GCS
 
-Same as Method 3. See [Method 3 Step 4](#step-4-create-an-iam-instance-profile).
+Same as Method 3, but also upload `bootstrap.xml` and any software/content/plugin files:
 
-### Step 5: Launch the Instance
+```bash
+# Upload init-cfg.txt and bootstrap.xml to the config/ directory
+gsutil cp init-cfg.txt gs://your-bootstrap-bucket/config/
+gsutil cp bootstrap.xml gs://your-bootstrap-bucket/config/
 
-Same as Method 3. See [Method 3 Step 5](#step-5-launch-the-instance).
+# Upload the authcodes file to the license/ directory
+gsutil cp authcodes gs://your-bootstrap-bucket/license/
 
-### Step 6: Create bootstrap.xml
+# Upload software, content, and plugin files as needed
+gsutil cp PanOS_vm-11.1.4-h13 gs://your-bootstrap-bucket/software/
+gsutil cp panupv2-all-contents-8776-8520 gs://your-bootstrap-bucket/content/
+```
+
+### Step 5: Create a Service Account and Grant GCS Access
+
+Same as Method 3. See [Method 3 Step 5](#step-5-create-a-service-account-and-grant-gcs-access).
+
+### Step 6: Launch the Instance
+
+Same as Method 3. See [Method 3 Step 6](#step-6-launch-the-instance).
+
+### Step 7: Create bootstrap.xml
 
 The `bootstrap.xml` is a complete PAN-OS configuration file that the firewall applies on first boot. The typical approach is to export the running configuration from a known-working reference firewall and use it as a seed configuration for new deployments.
 
@@ -818,18 +783,18 @@ scp export configuration from running-config.xml to <user>@<destination>:/path/b
 
 #### What to Review Before Using the Seed Config
 
-> **Warning:** When using a configuration from another firewall as a seed, the following values will almost certainly differ if the new firewall is in a different region, availability zone, or datacenter:
+> **Warning:** When using a configuration from another firewall as a seed, the following values will almost certainly differ if the new firewall is in a different region, zone, or project:
 >
 > - **Management interface IP address** (`ip-address`, `netmask`, `default-gateway`) -- these are environment-specific
-> - **Default routes and gateway IPs** -- vary by VPC/subnet/VNET
+> - **Default routes and gateway IPs** -- vary by VPC/subnet
 > - **Interface IP addresses** -- dataplane interface IPs tied to the specific subnet
 > - **DNS server addresses** -- may differ between environments
 > - **Hostname** -- should be unique per firewall
 > - **Zone and interface mappings** -- verify they match the new network topology
 >
-> Review and update these values in the `bootstrap.xml` before placing it in the S3 bucket. Deploying with incorrect network values will result in an unreachable firewall.
+> Review and update these values in the `bootstrap.xml` before placing it in the GCS bucket. Deploying with incorrect network values will result in an unreachable firewall.
 
-### Step 7: Add Software and Content Files (Optional)
+### Step 8: Add Software and Content Files (Optional)
 
 If you need to boot the firewall with a specific PAN-OS version or content update:
 
@@ -844,15 +809,14 @@ If you need to boot the firewall with a specific PAN-OS version or content updat
 For PAN-OS 11.0 or higher, you can bootstrap the firewall to register with Strata Cloud Manager instead of an on-premises Panorama.
 
 ```hcl
-bootstrap_options = {
-  mgmt-interface-swap                   = "enable"
+metadata = {
   panorama-server                       = "cloud"
   dgname                                = "scm_folder_name"
   dhcp-send-hostname                    = "yes"
   dhcp-send-client-id                   = "yes"
   dhcp-accept-server-hostname           = "yes"
   dhcp-accept-server-domain             = "yes"
-  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable,advance-routing:enable"
+  plugin-op-commands                    = "advance-routing:enable"
   vm-series-auto-registration-pin-id    = "YOUR-PIN-ID-HERE"
   vm-series-auto-registration-pin-value = "YOUR-PIN-VALUE-HERE"
   authcodes                             = "D1234567"
@@ -869,7 +833,7 @@ Key differences:
 
 ## DHCP Options Reference
 
-These parameters control DHCP behavior on the management interface and are recommended for AWS deployments:
+These parameters control DHCP behavior on the management interface and are recommended for GCP deployments:
 
 | Parameter | Value | Purpose |
 |---|---|---|
@@ -887,8 +851,6 @@ The `plugin-op-commands` parameter accepts a comma-separated list of commands:
 | Command | Purpose |
 |---|---|
 | `panorama-licensing-mode-on` | Enables Panorama-based licensing (Method 1 only) |
-| `aws-gwlb-inspect:enable` | Enables AWS GWLB inspection mode |
-| `aws-gwlb-overlay-routing:enable` | Enables GWLB overlay routing |
 | `advance-routing:enable` | Enables advanced routing (PAN-OS 11.0+) |
 
 ---
@@ -928,7 +890,6 @@ To generate: Log in to the [Customer Support Portal](https://support.paloaltonet
 | `authcodes` | License authorization code | No |
 | `vm-series-auto-registration-pin-id` | Auto-registration PIN ID | No (recommended) |
 | `vm-series-auto-registration-pin-value` | Auto-registration PIN value | No (recommended) |
-| `mgmt-interface-swap` | Set to `enable` for GWLB/load balancer setups | No |
 | `plugin-op-commands` | Comma-separated plugin commands | No |
 | `dhcp-send-hostname` | Send hostname via DHCP | No |
 | `dhcp-send-client-id` | Send client ID via DHCP | No |
@@ -986,7 +947,7 @@ If using Panorama-managed bootstrap:
 
 | Error | Cause | Resolution |
 |---|---|---|
-| **Boot image error** | No bootstrap media detected or critical read error | Verify the S3 bucket exists and IAM permissions allow access |
+| **Boot image error** | No bootstrap media detected or critical read error | Verify the GCS bucket exists and service account has access |
 | **No bootstrap config file on external device** | `init-cfg.txt` or `bootstrap.xml` missing from `/config` | Check that files are in the correct directory path |
 | **Bad or no parameters for mandatory networking information** | Missing or malformed IP/netmask/gateway in `init-cfg.txt` | Check for spaces around `=` signs; verify all required fields for `type=static` |
 | **Failed to install license key using authcode** | Invalid or expired auth code | Verify the auth code in the Customer Support Portal |
@@ -995,18 +956,29 @@ If using Panorama-managed bootstrap:
 ### General Troubleshooting Steps
 
 1. **Check the bootstrap log:** `debug logview component bts_details`
-2. **Verify S3 access:** Manually test the IAM role by running `aws s3 ls s3://your-bucket/` from an instance with the same role.
+2. **Verify GCS access:** Manually test the service account by running `gsutil ls gs://your-bootstrap-bucket/` from an instance with the same service account.
 3. **Check init-cfg.txt formatting:** No spaces around `=`, no trailing whitespace, no BOM characters. Use a plain text editor.
 4. **Verify network connectivity:** Ensure the management subnet has a route to Panorama and/or the internet (for licensing).
 5. **Check Panorama readiness:** Ensure the Device Group and Template Stack exist before launching the firewall. Ensure the VM auth key has not expired.
-6. **Review instance console output:** In the AWS Console, right-click the instance and select **Monitor and troubleshoot > Get system log**.
+6. **Review instance serial console output:** In the GCP Console, navigate to **Compute Engine > VM instances**, click the instance, and select **Serial port 1 (console)** under the Logs section.
+7. **Check service account permissions:** Verify the service account attached to the instance has `roles/storage.objectViewer` on the GCS bucket:
+   ```bash
+   gsutil iam get gs://your-bootstrap-bucket
+   ```
+8. **Check instance metadata:** Verify metadata was applied correctly:
+   ```bash
+   gcloud compute instances describe fw-prod-01 \
+     --zone=us-central1-a \
+     --format="yaml(metadata)"
+   ```
 
 ### Firewall Stuck at 192.168.1.1
 
 This means the bootstrap process failed and the firewall reverted to factory defaults. Common causes:
 - `init-cfg.txt` has syntax errors (spaces around `=`)
-- The S3 bucket is unreachable (IAM permissions, bucket policy, or network issue)
+- The GCS bucket is unreachable (service account permissions, bucket does not exist, or network issue)
 - Required parameters are missing (e.g., `type` is not set)
+- The instance metadata key `vmseries-bootstrap-gce-storagebucket` is misspelled or missing
 
 ### Plugin IP-Tag Issues
 
@@ -1045,8 +1017,8 @@ Without this workaround, your firewalls may lose some IP-tag information, which 
 
 | Scenario | Recommended Method |
 |---|---|
-| Auto-scaling group, dynamic environments | Method 1 (Panorama licensing plugin) |
-| One-off deployment, quick setup | Method 2 (User data with vm-auth-key + authcode) |
-| Need Panorama management but no software bundling | Method 3 (S3 bucket basic bootstrap with init-cfg and authcode) |
-| Air-gapped or fully self-contained deployment | Method 4 (S3 full bootstrap with bootstrap.xml) |
+| Managed instance groups, dynamic environments | Method 1 (Panorama licensing plugin) |
+| One-off deployment, quick setup | Method 2 (Instance metadata with vm-auth-key + authcode) |
+| Need Panorama management but no software bundling | Method 3 (GCS bucket basic bootstrap with init-cfg and authcode) |
+| Air-gapped or fully self-contained deployment | Method 4 (GCS full bootstrap with bootstrap.xml) |
 | Strata Cloud Manager managed | SCM variant |

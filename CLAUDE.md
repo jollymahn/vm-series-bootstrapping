@@ -11,6 +11,12 @@ This repository tracks documentation improvement work for Palo Alto Networks VM-
 - `bootstrap-source-urls` — flat list of Palo Alto Networks documentation URLs covering VM-Series bootstrapping topics
 - `bootstrap-user-data-aws.txt` — AWS user-data bootstrap example
 - `terraform-bootstrap-snippe-aws.txt` — Terraform bootstrap snippet for AWS
+- `docs/` — cloud-specific bootstrap guides with parent index page
+  - `index.md` / `index.html` — landing page linking to each cloud's guides
+  - `aws/` — AWS guides (S3, IAM instance profiles, EC2 user data, GWLB)
+  - `azure/` — Azure guides (File Shares, managed identities, custom data, NSGs)
+  - `gcp/` — GCP guides (GCS, service accounts, instance metadata, VPC firewall rules)
+  - Each cloud directory contains `linear-guide.md/.html` and `branching-guide.md/.html`
 - `app/` — Next.js documentation site and interactive bootstrap wizard
 
 ## Next.js App (`app/`)

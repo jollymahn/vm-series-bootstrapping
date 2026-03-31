@@ -2,7 +2,7 @@
 
 Pick your deployment scenario and follow the tailored path. Each branch gives you only the steps relevant to your chosen method.
 
-> **Scope:** AWS-focused. Azure and GCP guidance coming in a future revision.
+> **See also:** [Azure Guide](../azure/branching-guide.md) | [GCP Guide](../gcp/branching-guide.md)
 
 ---
 
@@ -27,13 +27,11 @@ Complete all applicable items before bootstrapping. Each section includes setup 
 5. [ ] [**5 Auth Code**](#obtain-the-auth-code) — obtained for bootstrap definitions ([Manage a Deployment Profile](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile))
 6. [ ] [**6 Auto-Registration PIN ID & PIN Value**](#generate-auto-registration-pin-id-and-pin-value) — generated for device certificates ([Install a Device Certificate](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall))
 7. [ ] [**7 Backhaul Connectivity to Panorama**](#establish-backhaul-connectivity-to-panorama) — Direct Connect, ExpressRoute, VPN, or peering established
-8. [ ] [**8 Security Groups / NSGs / Firewall Rules**](#configure-security-groups--nsgs--firewall-rules) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
+8. [ ] [**8 Security Groups**](#configure-security-groups) — Panorama ports and management access configured ([Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama))
 9. [ ] [**9 AWS Marketplace Subscription**](#accept-aws-marketplace-subscription) — accepted for your license model
 10. [ ] [**10 VM-Series AMI (AWS)**](#discover-the-vm-series-ami) — identified for your region
-11. [ ] [**11 Azure Marketplace Subscription**](#accept-azure-marketplace-subscription) — accepted for your license model
-12. [ ] [**12 VM-Series Image (Azure)**](#discover-the-vm-series-azure-image) — identified for your region
-13. [ ] [**13 Network Connectivity**](#network-requirements) — management interface can reach Panorama and licensing servers
-14. [ ] [**14 Licensing API Key**](#set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
+11. [ ] [**11 Network Connectivity**](#network-requirements) — management interface can reach Panorama and licensing servers
+12. [ ] [**12 Licensing API Key**](#set-the-licensing-api-key-on-panorama) — set on Panorama for license deactivation ([Install a License Deactivation API Key](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key))
 
 ---
 
@@ -114,20 +112,15 @@ The firewall management interfaces must have a network path to Panorama.
 
 **If Panorama is on-premises:**
 - **AWS Direct Connect** — dedicated private connection from your data center to AWS
-- **Azure ExpressRoute** — private connection from your data center to Azure
-- **Point-to-Point VPN (IPsec)** — site-to-site VPN tunnel to the cloud VPC/VNet
+- **Point-to-Point VPN (IPsec)** — site-to-site VPN tunnel to the VPC
 
 **If Panorama is in AWS:**
 - **Transit Gateway (TGW)** — attach both VPCs and configure route tables
 - **VPC Peering** — direct peering between firewall VPC and Panorama VPC
 
-**If Panorama is in Azure:**
-- **VNet Peering** — peer the firewall VNet with the Panorama VNet
-- **Azure Virtual WAN / vHub** — connect both VNets through a Virtual WAN hub
-
 > Verify routing end-to-end. The firewall management subnet must have a route to Panorama, and Panorama must have a return route. Test with `nc -zv <panorama-ip> 3978` from the management subnet before deploying.
 
-### Configure Security Groups / NSGs / Firewall Rules
+### Configure Security Groups
 
 Apply to **all** management subnets where firewalls will be deployed. For the full list of ports, see [Ports Used for Panorama](https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama).
 
@@ -147,7 +140,7 @@ Apply to **all** management subnets where firewalls will be deployed. For the fu
 | Inbound from mgmt subnets | TCP 443 | Web UI (HTTPS) |
 | Inbound from mgmt subnets | TCP 22 | SSH access |
 
-> Ensure the Panorama-side SGs/NSGs also allow inbound from firewall management subnets on 3978 and 28443. For auto-scaling, pre-configure rules on all subnets across availability zones.
+> Ensure the Panorama-side security groups also allow inbound from firewall management subnets on 3978 and 28443. For auto-scaling, pre-configure rules on all subnets across availability zones.
 
 ### Accept AWS Marketplace Subscription
 
@@ -166,37 +159,6 @@ aws ec2 describe-images \
 ```
 
 Product codes: BYOL = `6njl1pau431dv1qxipg63mvah` | Bundle 1 = `e9yfvyj3uag5uo5j2hjikv74n` | Bundle 2 = `hd44w1chf26uv4p52cdynb2o`
-
-### Accept Azure Marketplace Subscription
-
-> **Palo Alto Docs:** [About the VM-Series Firewall on Azure](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure)
-
-Accept the terms via Azure CLI (one-time per subscription per plan):
-
-```bash
-# BYOL
-az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan byol
-
-# Bundle 1 (PAYG)
-az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan bundle1
-
-# Bundle 2 (PAYG)
-az vm image terms accept --publisher paloaltonetworksgx --offer vmseries-flex --plan bundle2
-```
-
-Check status: `az vm image terms show --publisher paloaltonetworksgx --offer vmseries-flex --plan byol`
-
-### Discover the VM-Series Azure Image
-
-```bash
-# List all available VM-Series images
-az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --all --output table
-
-# List versions for a specific SKU
-az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol --all --output table
-```
-
-Marketplace values: Publisher = `paloaltonetworksgx` | Offer = `vmseries-flex` | SKUs = `byol`, `bundle1`, `bundle2`
 
 ### Network Requirements
 
@@ -315,7 +277,7 @@ This is the recommended method for production and auto-scaling environments. Pan
 
 ### Step 5a: Terraform Configuration
 
-> **Note:** This example is for an **AWS** deployment using GWLB with management interface swap. If deploying to **Azure** or **GCP**, the `mgmt-interface-swap`, `aws-gwlb-inspect:enable`, and `aws-gwlb-overlay-routing:enable` parameters are not required.
+> **Note:** This example uses GWLB with management interface swap. For Azure or GCP deployments, see the [Azure Guide](../azure/branching-guide.md) or [GCP Guide](../gcp/branching-guide.md).
 
 ```hcl
 bootstrap_options = {
@@ -397,7 +359,7 @@ In this example:
 
 **Why this method:** No S3 bucket, no IAM role for bucket access, no bootstrap file management. Everything is in user data.
 
-> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group is locked down as tightly as possible).
 
 ### Required Information
 
@@ -426,7 +388,7 @@ Key lifetime: 1-8760 hours (1 year max).
 
 ### Step 2a: Terraform Configuration
 
-> **Note:** This example is for an **AWS** deployment using GWLB with management interface swap. If deploying to **Azure** or **GCP**, the `mgmt-interface-swap`, `aws-gwlb-inspect:enable`, and `aws-gwlb-overlay-routing:enable` parameters are not required.
+> **Note:** This example uses GWLB with management interface swap. For Azure or GCP deployments, see the [Azure Guide](../azure/branching-guide.md) or [GCP Guide](../gcp/branching-guide.md).
 
 ```hcl
 bootstrap_options = {
@@ -503,7 +465,7 @@ plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-09137310
 
 **Why this method:** More organized than user data, supports teams that manage bootstrap files in version control, but avoids the complexity of bundling large binary files.
 
-> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group is locked down as tightly as possible).
 
 ### S3 Bucket Directory Structure
 
@@ -637,7 +599,7 @@ vmseries-bootstrap-aws-s3bucket=your-bootstrap-bucket
 
 **Why this method:** The `bootstrap.xml` is a full VM-Series configuration file -- the firewall applies it on first boot, including interfaces, security policies, NAT rules, and routing. This method is generally **not used** when Panorama or SCM are managing the firewalls, since those platforms push configuration after bootstrap.
 
-> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).
+> **Internet Access:** This method **requires** the firewall management interfaces to have direct internet access to reach `updates.paloaltonetworks.com` for licensing. This can be accomplished via a **NAT gateway** (preferred) or with a public IP on the management interface (not recommended -- if a public IP is used, ensure the management interface security group is locked down as tightly as possible).
 
 ### S3 Bucket Directory Structure
 

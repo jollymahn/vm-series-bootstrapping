@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VM-Series Bootstrap Guide (AWS) -- Linear</title>
+<title>VM-Series Bootstrap Guide (Azure) -- Linear</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -205,10 +205,10 @@
 <div class="container">
 
 <h1>VM-Series Firewall Bootstrap Guide</h1>
-<p class="subtitle">Step-by-step instructions for bootstrapping Palo Alto Networks VM-Series firewalls on AWS</p>
+<p class="subtitle">Step-by-step instructions for bootstrapping Palo Alto Networks VM-Series firewalls on Azure</p>
 
 <div class="scope-note">
-  <strong>Scope:</strong> This guide covers AWS deployments. Azure and GCP guidance is planned for a future revision.
+  <strong>Scope:</strong> This guide covers Azure deployments. See also: <a href="../aws/linear-guide.html">AWS Guide</a> | <a href="../gcp/linear-guide.html">GCP Guide</a>
 </div>
 
 <nav class="toc">
@@ -216,9 +216,9 @@
   <ol>
     <li><a href="#prerequisites">Prerequisites</a></li>
     <li><a href="#method1">Method 1: Panorama Licensing Plugin (Preferred)</a></li>
-    <li><a href="#method2">Method 2: Simple User Data Bootstrap</a></li>
-    <li><a href="#method3">Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</a></li>
-    <li><a href="#method4">Method 4: S3 Full Bootstrap with bootstrap.xml</a></li>
+    <li><a href="#method2">Method 2: Simple Bootstrap via Custom Data</a></li>
+    <li><a href="#method3">Method 3: Azure File Share Basic Bootstrap with init-cfg and authcode</a></li>
+    <li><a href="#method4">Method 4: Azure File Share Full Bootstrap with bootstrap.xml</a></li>
     <li><a href="#scm">SCM Bootstrap Variant</a></li>
     <li><a href="#reference">Parameter Reference</a></li>
     <li><a href="#verification">Verification</a></li>
@@ -239,14 +239,12 @@
   <li><input type="checkbox" disabled> <a href="#prereq-template-stack"><strong>4 Template Stack</strong></a> &mdash; created on Panorama (<a href="https://docs.paloaltonetworks.com/panorama/11-1/panorama-admin/manage-firewalls/manage-templates-and-template-stacks">Manage Templates and Template Stacks</a>)</li>
   <li><input type="checkbox" disabled> <a href="#prereq-auth-code"><strong>5 Auth Code</strong></a> &mdash; obtained for bootstrap definitions (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/software-ngfw/manage-a-deployment-profile">Manage a Deployment Profile</a>)</li>
   <li><input type="checkbox" disabled> <a href="#prereq-pin"><strong>6 Auto-Registration PIN ID &amp; PIN Value</strong></a> &mdash; generated for device certificates (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/install-a-device-certificate-on-the-vm-series-firewall">Install a Device Certificate</a>)</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-backhaul"><strong>7 Backhaul Connectivity to Panorama</strong></a> &mdash; Direct Connect, ExpressRoute, VPN, or peering established</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-sg"><strong>8 Security Groups / NSGs / Firewall Rules</strong></a> &mdash; Panorama ports and management access configured (<a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>)</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-aws-marketplace"><strong>9 AWS Marketplace Subscription</strong></a> &mdash; accepted for your license model</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-aws-ami"><strong>10 VM-Series AMI (AWS)</strong></a> &mdash; identified for your region</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-azure-marketplace"><strong>11 Azure Marketplace Subscription</strong></a> &mdash; accepted for your license model</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-azure-image"><strong>12 VM-Series Image (Azure)</strong></a> &mdash; identified for your region</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-network"><strong>13 Network Connectivity</strong></a> &mdash; management interface can reach Panorama and licensing servers</li>
-  <li><input type="checkbox" disabled> <a href="#prereq-api-key"><strong>14 Licensing API Key</strong></a> &mdash; set on Panorama for license deactivation (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key">Install a License Deactivation API Key</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-backhaul"><strong>7 Backhaul Connectivity to Panorama</strong></a> &mdash; ExpressRoute, VPN, or VNet peering established</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-nsg"><strong>8 Network Security Groups (NSGs)</strong></a> &mdash; Panorama ports and management access configured (<a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>)</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-azure-marketplace"><strong>9 Azure Marketplace Subscription</strong></a> &mdash; accepted for your license model</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-azure-image"><strong>10 VM-Series Azure Image</strong></a> &mdash; identified for your region</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-network"><strong>11 Network Connectivity</strong></a> &mdash; management interface can reach Panorama and licensing servers</li>
+  <li><input type="checkbox" disabled> <a href="#prereq-api-key"><strong>12 Licensing API Key</strong></a> &mdash; set on Panorama for license deactivation (<a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key">Install a License Deactivation API Key</a>)</li>
 </ol>
 </div>
 
@@ -270,7 +268,7 @@
   <li>Select your credit pool and click <strong>Create Deployment Profile</strong>.</li>
   <li>Configure the profile:
     <ul>
-      <li><strong>Profile Name</strong> &mdash; descriptive name (e.g., <code>aws-gwlb-prod</code>)</li>
+      <li><strong>Profile Name</strong> &mdash; descriptive name (e.g., <code>azure-prod</code>)</li>
       <li><strong>Firewall Model</strong> &mdash; select the VM-Series model (e.g., VM-300, VM-500)</li>
       <li><strong>vCPU Count</strong> &mdash; number of vCPUs to allocate</li>
       <li><strong>Subscriptions</strong> &mdash; Threat Prevention, WildFire, URL Filtering, DNS Security, etc.</li>
@@ -303,7 +301,7 @@
 <p>The Template Stack holds network, device, and system-level configuration pushed to managed firewalls.</p>
 <ol>
   <li>In Panorama, navigate to <strong>Panorama &gt; Templates</strong>.</li>
-  <li>Create a base template first (if none exist): click <strong>Add</strong>, name it (e.g., <code>TPL-BASE-AWS</code>), click <strong>OK</strong>.</li>
+  <li>Create a base template first (if none exist): click <strong>Add</strong>, name it (e.g., <code>TPL-BASE-AZURE</code>), click <strong>OK</strong>.</li>
   <li>Click <strong>Add Stack</strong> and configure:
     <ul>
       <li><strong>Name</strong> &mdash; e.g., <code>YOUR-STACK-HERE</code> (this is the value used in <code>tplname</code>)</li>
@@ -318,7 +316,7 @@
 <p>The auth code links the deployment profile to the licensing plugin on Panorama.</p>
 <ol>
   <li>In the Customer Support Portal, go to <strong>Assets &gt; Software NGFW Credits &gt; Deployment Profiles</strong>.</li>
-  <li>Locate the deployment profile you created and copy the <strong>Auth Code</strong>.</li>
+  <li>Locate the deployment profile you created and copy the <strong>Auth Code</strong> (format: <code>D1234567</code>).</li>
   <li>This code is entered when creating the Bootstrap Definition on Panorama (<strong>Panorama &gt; SW Firewall License &gt; Bootstrap Definitions</strong>).</li>
 </ol>
 
@@ -331,8 +329,8 @@
   <li>Click <strong>Generate OTP</strong> or <strong>Create Registration PIN</strong>.</li>
   <li>Copy both generated values:
     <ul>
-      <li><strong>PIN ID</strong> &mdash; UUID format (e.g., <code>YOUR-PIN-ID-HERE</code>)</li>
-      <li><strong>PIN Value</strong> &mdash; hex string (e.g., <code>YOUR-PIN-VALUE-HERE</code>)</li>
+      <li><strong>PIN ID</strong> &mdash; UUID format (e.g., <code>81a75f2a-4de0-4f0e-959f-f31b5df06814</code>)</li>
+      <li><strong>PIN Value</strong> &mdash; hex string (e.g., <code>7059943c5565454db6b83cdcd305f338</code>)</li>
     </ul>
   </li>
   <li>Used as <code>vm-series-auto-registration-pin-id</code> and <code>vm-series-auto-registration-pin-value</code> in bootstrap parameters.</li>
@@ -340,31 +338,24 @@
 <div class="note"><strong>Note:</strong> Without a valid PIN, the firewall cannot fetch a device certificate and will fail to authenticate with the licensing infrastructure.</div>
 
 <h3 id="prereq-backhaul">1.7 Establish Backhaul Connectivity to Panorama</h3>
-<p>The firewall management interfaces must have a network path to Panorama. Establish one of the following based on where Panorama is hosted:</p>
+<p>The firewall management interfaces must have a network path to Panorama.</p>
 
 <h4>If Panorama is on-premises:</h4>
 <ul>
-  <li><strong>AWS Direct Connect</strong> &mdash; dedicated private connection from your data center to AWS</li>
-  <li><strong>Azure ExpressRoute</strong> &mdash; private connection from your data center to Azure</li>
-  <li><strong>Point-to-Point VPN (IPsec)</strong> &mdash; site-to-site VPN tunnel to the cloud VPC/VNet</li>
-</ul>
-
-<h4>If Panorama is in AWS:</h4>
-<ul>
-  <li><strong>Transit Gateway (TGW)</strong> &mdash; attach both VPCs and configure route tables</li>
-  <li><strong>VPC Peering</strong> &mdash; direct peering between the firewall VPC and the Panorama VPC</li>
+  <li><strong>Azure ExpressRoute</strong> &mdash; dedicated private connection from your data center to Azure</li>
+  <li><strong>Point-to-Point VPN (IPsec)</strong> &mdash; site-to-site VPN tunnel from your data center to the VNet</li>
 </ul>
 
 <h4>If Panorama is in Azure:</h4>
 <ul>
-  <li><strong>VNet Peering</strong> &mdash; peer the firewall VNet with the Panorama VNet</li>
-  <li><strong>Azure Virtual WAN / vHub</strong> &mdash; connect both VNets through a Virtual WAN hub</li>
+  <li><strong>VNet Peering</strong> &mdash; direct peering between the firewall VNet and the Panorama VNet</li>
+  <li><strong>Azure Virtual WAN / vHub</strong> &mdash; attach both VNets to a shared Virtual WAN hub and configure route tables</li>
 </ul>
 
-<div class="warning"><strong>Important:</strong> Verify routing end-to-end. The firewall management subnet must have a route to the Panorama management IP, and Panorama must have a return route. Test with <code>nc -zv &lt;panorama-ip&gt; 3978</code> from an instance in the firewall management subnet before deploying.</div>
+<div class="warning"><strong>Important:</strong> Verify routing end-to-end. The firewall management subnet must have a route to the Panorama management IP, and Panorama must have a return route. Test with <code>nc -zv &lt;panorama-ip&gt; 3978</code> from a VM in the firewall management subnet before deploying.</div>
 
-<h3 id="prereq-sg">1.8 Configure Security Groups / NSGs / Firewall Rules</h3>
-<p>Create security group (AWS), NSG (Azure), or firewall rules (GCP) for traffic between firewall management subnets and Panorama. Apply to <strong>all</strong> management subnets where firewalls will be deployed.</p>
+<h3 id="prereq-nsg">1.8 Configure Network Security Groups (NSGs)</h3>
+<p>Create NSGs that allow the required traffic between the firewall management subnets and Panorama. Apply to <strong>all</strong> management subnets where firewalls will be deployed.</p>
 <p>For the full list of ports used by Panorama, see <a href="https://docs.paloaltonetworks.com/pan-os/11-0/pan-os-admin/firewall-administration/reference-port-number-usage/ports-used-for-panorama">Ports Used for Panorama</a>.</p>
 
 <h4>Panorama Communication (required for all Panorama-managed methods)</h4>
@@ -383,31 +374,10 @@
   <tr><td>Inbound</td><td>TCP</td><td>22</td><td>On-prem or cloud mgmt subnets</td><td>Firewall mgmt subnet(s)</td><td>SSH access</td></tr>
 </table>
 
-<div class="note"><strong>Note:</strong> Ensure the Panorama-side SGs/NSGs also allow inbound from firewall management subnets on ports 3978 and 28443. For auto-scaling environments, pre-configure rules on all subnets across availability zones.</div>
+<div class="note"><strong>Note:</strong> Ensure the Panorama-side NSGs also allow inbound from firewall management subnets on ports 3978 and 28443. For VM Scale Sets, pre-configure rules on all subnets across availability zones.</div>
 
-<h3 id="prereq-aws-marketplace">1.9 Accept the AWS Marketplace Subscription</h3>
-<p>Visit the AWS Marketplace listing for your chosen license model. Click <strong>Continue to Subscribe</strong>, then <strong>Accept Terms</strong>. One-time per AWS account per product code.</p>
-
-<h3 id="prereq-aws-ami">1.10 Discover the VM-Series AMI</h3>
-<pre><code># List available VM-Series BYOL AMIs in us-west-2
-aws ec2 describe-images \
-  --owners aws-marketplace \
-  --filters "Name=product-code,Values=6njl1pau431dv1qxipg63mvah" \
-             "Name=state,Values=available" \
-  --query 'Images | sort_by(@, &amp;CreationDate) | [-5:].{Name:Name, ImageId:ImageId, Created:CreationDate}' \
-  --output table \
-  --region us-west-2</code></pre>
-
-<table>
-  <tr><th>License Model</th><th>Product Code</th></tr>
-  <tr><td>BYOL</td><td><code>6njl1pau431dv1qxipg63mvah</code></td></tr>
-  <tr><td>Bundle 1 (PAYG)</td><td><code>e9yfvyj3uag5uo5j2hjikv74n</code></td></tr>
-  <tr><td>Bundle 2 (PAYG)</td><td><code>hd44w1chf26uv4p52cdynb2o</code></td></tr>
-</table>
-
-<h3 id="prereq-azure-marketplace">1.11 Accept the Azure Marketplace Subscription</h3>
-<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-azure/about-the-vm-series-firewall-on-azure">About the VM-Series Firewall on Azure</a></p>
-<p>Accept the Azure Marketplace terms before deploying VM-Series instances. One-time per Azure subscription per offer/plan combination.</p>
+<h3 id="prereq-azure-marketplace">1.9 Accept the Azure Marketplace Subscription</h3>
+<p>Accept the Azure Marketplace terms before deploying VM-Series instances. One-time per Azure subscription per plan.</p>
 
 <pre><code># Accept terms for BYOL
 az vm image terms accept \
@@ -433,7 +403,7 @@ az vm image terms accept \
   --offer vmseries-flex \
   --plan byol</code></pre>
 
-<h3 id="prereq-azure-image">1.12 Discover the VM-Series Azure Image</h3>
+<h3 id="prereq-azure-image">1.10 Discover the VM-Series Azure Image</h3>
 <pre><code># List all available VM-Series images
 az vm image list \
   --publisher paloaltonetworksgx \
@@ -441,14 +411,7 @@ az vm image list \
   --all \
   --output table
 
-# List available SKUs/plans
-az vm image list-skus \
-  --publisher paloaltonetworksgx \
-  --offer vmseries-flex \
-  --location eastus \
-  --output table
-
-# List versions for a specific SKU (e.g., byol)
+# List images for a specific plan (e.g., BYOL)
 az vm image list \
   --publisher paloaltonetworksgx \
   --offer vmseries-flex \
@@ -457,17 +420,13 @@ az vm image list \
   --output table</code></pre>
 
 <table>
-  <tr><th>Field</th><th>Value</th></tr>
-  <tr><td>Publisher</td><td><code>paloaltonetworksgx</code></td></tr>
-  <tr><td>Offer</td><td><code>vmseries-flex</code></td></tr>
-  <tr><td>BYOL SKU</td><td><code>byol</code></td></tr>
-  <tr><td>Bundle 1 SKU</td><td><code>bundle1</code></td></tr>
-  <tr><td>Bundle 2 SKU</td><td><code>bundle2</code></td></tr>
+  <tr><th>License Model</th><th>Plan</th></tr>
+  <tr><td>BYOL</td><td><code>byol</code></td></tr>
+  <tr><td>Bundle 1 (PAYG)</td><td><code>bundle1</code></td></tr>
+  <tr><td>Bundle 2 (PAYG)</td><td><code>bundle2</code></td></tr>
 </table>
 
-<div class="note"><strong>Note:</strong> The <code>vmseries-flex</code> offer supports Software NGFW credits. For legacy model-based licensing, the offer may be <code>vmseries1</code> &mdash; check with your Palo Alto account team if unsure.</div>
-
-<h3 id="prereq-network">1.13 Network Connectivity</h3>
+<h3 id="prereq-network">1.11 Network Connectivity</h3>
 <p>The firewall management interface needs:</p>
 <ul>
   <li>Outbound HTTPS (443) to Panorama IP address(es)</li>
@@ -475,7 +434,7 @@ az vm image list \
   <li>DNS resolution capability</li>
 </ul>
 
-<h3 id="prereq-api-key">1.14 Set the Licensing API Key on Panorama</h3>
+<h3 id="prereq-api-key">1.12 Set the Licensing API Key on Panorama</h3>
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/license-the-vm-series-firewall/vm-series-models/licensing-api/install-a-license-deactivation-api-key">Install a License Deactivation API Key</a></p>
 <p>The licensing API key allows Panorama to communicate with the Palo Alto Networks licensing server for automatic license allocation and deactivation.</p>
 <ol>
@@ -494,7 +453,7 @@ az vm image list \
 
 <div class="note"><strong>Internet Access:</strong> This method does <strong>not</strong> require the firewalls to have direct internet access via the management interface &mdash; Panorama handles all licensing on their behalf. However, Panorama itself <strong>must</strong> have direct internet access to reach <code>updates.paloaltonetworks.com</code>.</div>
 
-<div class="warning"><strong>PAYG Note:</strong> If you are using a PAYG (pay-as-you-go) license from the cloud marketplace, you do <strong>not</strong> need the SW Firewall License plugin. PAYG firewalls are licensed directly through the marketplace and do not require bootstrap definitions, license managers, or auth codes. Skip to Method 2 for PAYG deployments.</div>
+<div class="warning"><strong>PAYG Note:</strong> If you are using a PAYG (pay-as-you-go) license from the Azure Marketplace, you do <strong>not</strong> need the SW Firewall License plugin. PAYG firewalls are licensed directly through the marketplace and do not require bootstrap definitions, license managers, or auth codes. Skip to Method 2 for PAYG deployments.</div>
 
 <div class="note"><strong>NSX Note:</strong> If deploying VM-Series for VMware NSX, the <code>sw_fw_license</code> plugin has a dependency on the VM-Series plugin for NSX (<code>vm_series</code>). Both plugins must be installed on Panorama. Install the VM-Series plugin for NSX first, then install <code>sw_fw_license</code>. See <a href="#plugin-ip-tag-issues">Troubleshooting: Plugin IP-Tag Issues</a> if you have multiple plugins installed.</div>
 
@@ -516,7 +475,7 @@ az vm image list \
   <li>Panorama 10.0.0 or later</li>
   <li>VM-Series plugin 2.0.4 or later (if managing NSX-based firewalls)</li>
   <li>VM-Series firewalls running PAN-OS 9.1.0 or later</li>
-  <li>Licensing API key already configured on Panorama (see <a href="#prereq-api-key">&sect;14 Licensing API Key</a>)</li>
+  <li>Licensing API key already configured on Panorama (see <a href="#prereq-api-key">&sect;12 Licensing API Key</a>)</li>
   <li>Panorama must have internet access to <code>updates.paloaltonetworks.com</code></li>
 </ul>
 
@@ -524,7 +483,7 @@ az vm image list \
 <ol>
   <li>Go to <strong>Panorama &gt; SW Firewall License &gt; Bootstrap Definitions</strong>.</li>
   <li>Click <strong>Add</strong>.</li>
-  <li>Enter a <strong>Name</strong> for the bootstrap definition (e.g., <code>bsd-aws-prod</code>).</li>
+  <li>Enter a <strong>Name</strong> for the bootstrap definition (e.g., <code>bsd-azure-prod</code>).</li>
   <li>Enter the <strong>Auth Code</strong> from your <a href="#prereq-deployment-profile">deployment profile</a> (format: <code>D1234567</code>).</li>
   <li>Optionally enter a <strong>Description</strong>.</li>
   <li>Click <strong>OK</strong>.</li>
@@ -536,7 +495,7 @@ az vm image list \
   <li>Go to <strong>Panorama &gt; SW Firewall License &gt; License Managers</strong>.</li>
   <li>Click <strong>Add</strong> and configure:
     <ul>
-      <li><strong>Name</strong> &mdash; e.g., <code>lm-aws-prod</code></li>
+      <li><strong>Name</strong> &mdash; e.g., <code>lm-azure-prod</code></li>
       <li><strong>Device Group</strong> &mdash; select the device group for the firewalls</li>
       <li><strong>Template Stack</strong> &mdash; select the template stack</li>
       <li><strong>Bootstrap Definition</strong> &mdash; select the definition created in Step 2</li>
@@ -562,32 +521,27 @@ az vm image list \
 
 <h3>Step 5a: Configure Terraform bootstrap_options</h3>
 
-<div class="note"><strong>Note:</strong> This example is for an <strong>AWS</strong> deployment using GWLB with management interface swap. If deploying to <strong>Azure</strong> or <strong>GCP</strong>, the <code>mgmt-interface-swap</code>, <code>aws-gwlb-inspect:enable</code>, and <code>aws-gwlb-overlay-routing:enable</code> parameters are not required.</div>
-
-<pre><code>bootstrap_options = {
+<pre><code>custom_data = base64encode(join(";", [
   # ── Minimum required values ──────────────────────────────────────
-  plugin-op-commands                    = "panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
-  auth-key                              = "&lt;PANORAMA-GENERATED-AUTH-KEY&gt;"
-  panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
-  dgname                                = "YOUR-DG-HERE"
-  tplname                               = "YOUR-STACK-HERE"
-
-  # ── AWS-specific options ─────────────────────────────────────────
-  mgmt-interface-swap                   = "enable"
+  "plugin-op-commands=panorama-licensing-mode-on",
+  "auth-key=YOUR-AUTH-KEY-HERE",
+  "panorama-server=YOUR-PANORAMA-SERVER-1-HERE",
+  "dgname=YOUR-DG-HERE",
+  "tplname=YOUR-STACK-HERE",
 
   # ── Optional: secondary Panorama ─────────────────────────────────
-  panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
+  "panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE",
 
   # ── Optional: DHCP settings ──────────────────────────────────────
-  dhcp-send-hostname                    = "yes"
-  dhcp-send-client-id                   = "yes"
-  dhcp-accept-server-hostname           = "yes"
-  dhcp-accept-server-domain             = "yes"
+  "dhcp-send-hostname=yes",
+  "dhcp-send-client-id=yes",
+  "dhcp-accept-server-hostname=yes",
+  "dhcp-accept-server-domain=yes",
 
   # ── Optional (best practice): device certificate auto-registration
-  vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
-  vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
-}</code></pre>
+  "vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE",
+  "vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE",
+]))</code></pre>
 
 <p><strong>Minimum required values:</strong></p>
 <table>
@@ -602,40 +556,22 @@ az vm image list \
 <div class="note"><strong>Best Practice:</strong> The <code>vm-series-auto-registration-pin-id</code> and <code>vm-series-auto-registration-pin-value</code> parameters are optional but recommended for automatically installing a device certificate on the firewall during bootstrap.</div>
 
 <div class="warning">
-  <strong>Important:</strong> <code>plugin-op-commands</code> must include <code>panorama-licensing-mode-on</code> as the first command. Additional commands like <code>aws-gwlb-inspect:enable</code> and <code>aws-gwlb-overlay-routing:enable</code> are AWS GWLB-specific. Do NOT include <code>authcodes</code> or <code>vm-auth-key</code> with this method.
+  <strong>Important:</strong> <code>plugin-op-commands</code> must include <code>panorama-licensing-mode-on</code> as the first command. Do NOT include <code>authcodes</code> or <code>vm-auth-key</code> with this method. Azure does not use <code>mgmt-interface-swap</code> &mdash; the management interface is always the first interface.
 </div>
 
-<h3>Step 5b: AWS User Data One-Liner</h3>
-<pre><code>mgmt-interface-swap=enable;plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;auth-key=&lt;KEY&gt;;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
-<div class="note">No spaces around <code>=</code> signs. AWS supports semicolons or newlines as delimiters.</div>
-
-<h4>Optional: GWLB Endpoint Mappings to Sub-Interfaces</h4>
-<p>You can map AWS Gateway Load Balancer endpoints to specific VM-Series sub-interfaces by adding <code>aws-gwlb-associate-vpce</code> entries to the <code>plugin-op-commands</code> value. The format is:</p>
-<pre><code>aws-gwlb-associate-vpce:&lt;vpce-id&gt;@&lt;sub-interface&gt;</code></pre>
-
-<p>Example with multiple endpoint-to-subinterface mappings:</p>
-<pre><code>plugin-op-commands=panorama-licensing-mode-on,aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30</code></pre>
-
-<p>In this example:</p>
-<ul>
-  <li>Two VPC endpoints are mapped to sub-interface <code>ethernet1/1.10</code></li>
-  <li>One VPC endpoint is mapped to sub-interface <code>ethernet1/1.20</code></li>
-  <li>One VPC endpoint is mapped to sub-interface <code>ethernet1/1.30</code></li>
-</ul>
-
-<div class="note"><strong>Note:</strong> When using <code>aws-gwlb-associate-vpce</code>, the <code>aws-gwlb-overlay-routing:enable</code> parameter is not needed &mdash; overlay routing is implicit when endpoints are mapped to sub-interfaces.</div>
-
-<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface">Associate a VPC Endpoint with a VM-Series Interface</a></p>
+<h3>Step 5b: Azure Custom Data One-Liner</h3>
+<pre><code>plugin-op-commands=panorama-licensing-mode-on;auth-key=YOUR-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
+<div class="note">No spaces around <code>=</code> signs. Use semicolons as delimiters.</div>
 
 <!-- ============================================================ -->
-<h2 id="method2">3. Method 2: Simple User Data Bootstrap</h2>
+<h2 id="method2">3. Method 2: Simple Bootstrap via Custom Data</h2>
 
 <div class="method-header method-standard">
   <strong>Quick Deployment</strong> <span class="badge badge-standard">Standard</span><br>
-  Best for one-off deployments and dev/test. No S3 bucket or IAM role for bucket access needed.
+  Best for one-off deployments and dev/test. No Azure File Share or storage account access key needed.
 </div>
 
-<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface NSG is locked down as tightly as possible).</div>
 
 <h3>Required Information</h3>
 <p>Gather the following before proceeding:</p>
@@ -653,35 +589,29 @@ az vm image list \
 <p>To view existing keys: <code>request bootstrap vm-auth-key show</code></p>
 <p>Key lifetime: 1&ndash;8760 hours (1 year max).</p>
 
-<h3>Step 2a: Configure Terraform bootstrap_options</h3>
+<h3>Step 2a: Configure Terraform custom_data</h3>
 
-<div class="note"><strong>Note:</strong> This example is for an <strong>AWS</strong> deployment using GWLB with management interface swap. If deploying to <strong>Azure</strong> or <strong>GCP</strong>, the <code>mgmt-interface-swap</code>, <code>aws-gwlb-inspect:enable</code>, and <code>aws-gwlb-overlay-routing:enable</code> parameters are not required.</div>
-
-<pre><code>bootstrap_options = {
+<pre><code>custom_data = base64encode(join(";", [
   # ── Minimum required values ──────────────────────────────────────
-  authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
-  vm-auth-key                           = "&lt;YOUR-VM-AUTH-KEY&gt;"
-  panorama-server                       = "YOUR-PANORAMA-SERVER-1-HERE"
-  dgname                                = "YOUR-DG-HERE"
-  tplname                               = "YOUR-STACK-HERE"
-
-  # ── AWS-specific options ─────────────────────────────────────────
-  mgmt-interface-swap                   = "enable"
-  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable"
+  "authcodes=D1234567",
+  "vm-auth-key=YOUR-VM-AUTH-KEY-HERE",
+  "panorama-server=YOUR-PANORAMA-SERVER-1-HERE",
+  "dgname=YOUR-DG-HERE",
+  "tplname=YOUR-STACK-HERE",
 
   # ── Optional: secondary Panorama ─────────────────────────────────
-  panorama-server-2                     = "YOUR-PANORAMA-2-SERVER-HERE"
+  "panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE",
 
   # ── Optional: DHCP settings ──────────────────────────────────────
-  dhcp-send-hostname                    = "yes"
-  dhcp-send-client-id                   = "yes"
-  dhcp-accept-server-hostname           = "yes"
-  dhcp-accept-server-domain             = "yes"
+  "dhcp-send-hostname=yes",
+  "dhcp-send-client-id=yes",
+  "dhcp-accept-server-hostname=yes",
+  "dhcp-accept-server-domain=yes",
 
   # ── Optional (best practice): device certificate auto-registration
-  vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
-  vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
-}</code></pre>
+  "vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE",
+  "vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE",
+]))</code></pre>
 
 <p><strong>Minimum required values:</strong></p>
 <table>
@@ -699,48 +629,58 @@ az vm image list \
   <strong>Key differences from Method 1:</strong> No <code>panorama-licensing-mode-on</code> in plugin-op-commands. Uses <code>authcodes</code> + <code>vm-auth-key</code> instead of the plugin-generated <code>auth-key</code>.
 </div>
 
-<h3>Step 2b: AWS User Data One-Liner</h3>
-<pre><code>authcodes=&lt;YOUR-AUTHCODE&gt;;vm-auth-key=&lt;YOUR-VM-AUTH-KEY&gt;;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;mgmt-interface-swap=enable;plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=&lt;PIN-ID&gt;;vm-series-auto-registration-pin-value=&lt;PIN-VALUE&gt;</code></pre>
-<div class="note">No spaces around <code>=</code> signs. AWS supports semicolons or newlines as delimiters.</div>
-
-<h4>Optional: GWLB Endpoint Mappings to Sub-Interfaces</h4>
-<p>The same GWLB endpoint-to-subinterface mappings from Method 1 apply here. Add <code>aws-gwlb-associate-vpce</code> entries to <code>plugin-op-commands</code>:</p>
-<pre><code>plugin-op-commands=aws-gwlb-inspect:enable,aws-gwlb-associate-vpce:vpce-0913731043b5c0ebc@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-08207ccb4cb23a1de@ethernet1/1.10,aws-gwlb-associate-vpce:vpce-07b66cca88821d6e1@ethernet1/1.20,aws-gwlb-associate-vpce:vpce-0a9a583fdb928492b@ethernet1/1.30</code></pre>
-<div class="note"><strong>Note:</strong> Do <strong>not</strong> include <code>panorama-licensing-mode-on</code> in <code>plugin-op-commands</code> for Method 2. When using <code>aws-gwlb-associate-vpce</code>, the <code>aws-gwlb-overlay-routing:enable</code> parameter is not needed.</div>
-<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/set-up-the-vm-series-firewall-on-aws/vm-series-integration-with-gateway-load-balancer/integrate-the-vm-series-with-an-aws-gateway-load-balancer/associate-a-vpc-endpoint-with-a-vm-series-interface">Associate a VPC Endpoint with a VM-Series Interface</a></p>
+<h3>Step 2b: Azure CLI Custom Data One-Liner</h3>
+<pre><code>authcodes=D1234567;vm-auth-key=YOUR-VM-AUTH-KEY-HERE;panorama-server=YOUR-PANORAMA-SERVER-1-HERE;dgname=YOUR-DG-HERE;tplname=YOUR-STACK-HERE;panorama-server-2=YOUR-PANORAMA-2-SERVER-HERE;dhcp-send-hostname=yes;dhcp-send-client-id=yes;dhcp-accept-server-hostname=yes;dhcp-accept-server-domain=yes;vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE;vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
+<p>Pass this string via the <code>--custom-data</code> flag in Azure CLI or paste it into the <strong>Custom data</strong> field in the Azure Portal under <strong>Advanced</strong> settings during VM creation.</p>
+<div class="note">No spaces around <code>=</code> signs. Use semicolons as delimiters.</div>
 
 <!-- ============================================================ -->
-<h2 id="method3">4. Method 3: S3 Bucket Basic Bootstrap with init-cfg and authcode</h2>
+<h2 id="method3">4. Method 3: Azure File Share Basic Bootstrap with init-cfg and authcode</h2>
 
 <div class="method-header method-standard">
   <strong>Storage-Based Bootstrap</strong> <span class="badge badge-standard">Standard</span><br>
   Use when you need structured bootstrap files but do not need to bundle PAN-OS software or content updates.
 </div>
 
-<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface NSG is locked down as tightly as possible).</div>
 
-<h3>Step 1: S3 Bucket Directory Structure</h3>
-<p>The bootstrap S3 bucket requires the following five directories. All five <strong>must</strong> exist, even if empty &mdash; the firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
-<pre><code>s3://your-bootstrap-bucket/
+<h3>Step 1: Azure File Share Directory Structure</h3>
+<p>The bootstrap Azure File Share requires the following five directories. All five <strong>must</strong> exist, even if empty &mdash; the firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
+<pre><code>&lt;storage-account&gt;/&lt;file-share&gt;/
   config/
   content/
   license/
   plugins/
   software/</code></pre>
 
-<h4>Creating the Bucket and Directory Structure</h4>
-<p>Create the S3 bucket and required directories using the AWS CLI:</p>
-<pre><code># Create the bootstrap bucket
-aws s3 mb s3://your-bootstrap-bucket
+<h4>Creating the Storage Account, File Share, and Directory Structure</h4>
+<pre><code># Create a resource group (if needed)
+az group create \
+  --name your-bootstrap-rg \
+  --location eastus
 
-# Create the required directory structure (S3 uses zero-byte objects as folder markers)
-aws s3api put-object --bucket your-bootstrap-bucket --key config/
-aws s3api put-object --bucket your-bootstrap-bucket --key content/
-aws s3api put-object --bucket your-bootstrap-bucket --key license/
-aws s3api put-object --bucket your-bootstrap-bucket --key plugins/
-aws s3api put-object --bucket your-bootstrap-bucket --key software/</code></pre>
-<p>Alternatively, create the bucket and folders through the <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">AWS S3 Console</a>.</p>
-<div class="note"><strong>AWS Docs:</strong> <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">Creating a Bucket</a></div>
+# Create the storage account
+az storage account create \
+  --name yourstorageaccount \
+  --resource-group your-bootstrap-rg \
+  --location eastus \
+  --sku Standard_LRS
+
+# Create the file share
+az storage share create \
+  --name bootstrap \
+  --account-name yourstorageaccount
+
+# Create the required directory structure
+az storage directory create --share-name bootstrap --name config --account-name yourstorageaccount
+az storage directory create --share-name bootstrap --name content --account-name yourstorageaccount
+az storage directory create --share-name bootstrap --name license --account-name yourstorageaccount
+az storage directory create --share-name bootstrap --name plugins --account-name yourstorageaccount
+az storage directory create --share-name bootstrap --name software --account-name yourstorageaccount</code></pre>
+
+<p>Alternatively, create the storage account and file share through the <a href="https://portal.azure.com">Azure Portal</a>.</p>
+
+<div class="warning"><strong>Important:</strong> Azure VM-Series bootstraps from an <strong>Azure File Share</strong> (SMB), not Blob Storage containers. Ensure you create a File Share, not a Blob container.</div>
 
 <h4>Directory and Required Files</h4>
 <table>
@@ -760,7 +700,7 @@ tplname=YOUR-STACK-HERE
 dgname=YOUR-DG-HERE
 vm-auth-key=YOUR-VM-AUTH-KEY-HERE
 hostname=fw-prod-01
-dns-primary=169.254.169.253
+dns-primary=168.63.129.16
 vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE
 vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 <div class="warning"><strong>Syntax rules:</strong> No spaces around <code>=</code>. One parameter per line. Use a plain text editor.</div>
@@ -780,7 +720,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
   <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
   <tr><td><code>panorama-server-2</code></td><td>Secondary Panorama IP (HA pair)</td><td><code>YOUR-PANORAMA-2-SERVER-HERE</code></td></tr>
   <tr><td><code>hostname</code></td><td>Desired firewall hostname</td><td><code>fw-prod-01</code></td></tr>
-  <tr><td><code>dns-primary</code></td><td>Primary DNS server</td><td><code>169.254.169.253</code></td></tr>
+  <tr><td><code>dns-primary</code></td><td>Primary DNS server</td><td><code>168.63.129.16</code></td></tr>
   <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>PIN ID for device certificate auto-registration</td><td><code>81a75f2a-...</code></td></tr>
   <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>PIN value for device certificate auto-registration</td><td><code>7059943c...</code></td></tr>
 </table>
@@ -789,32 +729,61 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 <p>Place in <code>/license/authcodes</code>:</p>
 <div class="warning"><strong>Important:</strong> The file is named <code>authcodes</code> with <strong>no file extension</strong> &mdash; not <code>authcodes.txt</code>, not <code>authcodes.key</code>. The firewall expects this exact filename. The file must be plain text with no trailing whitespace or blank lines.</div>
 <pre><code>D1234567</code></pre>
-<p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package">Prepare the Bootstrap Package</a></p>
 
-<h3>Step 4: Create an IAM Instance Profile</h3>
-<p>The EC2 instance needs an IAM instance profile with a role that grants read access to the S3 bootstrap bucket. Without this, the firewall cannot read the bootstrap files at launch.</p>
-<pre><code>{
-  "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Action": ["s3:GetObject", "s3:ListBucket"],
-    "Resource": [
-      "arn:aws:s3:::your-bootstrap-bucket",
-      "arn:aws:s3:::your-bootstrap-bucket/*"
-    ]
-  }]
-}</code></pre>
-<div class="note">
-  <strong>AWS Docs:</strong> <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html">IAM Instance Profiles for EC2</a><br>
-  <strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/bootstrap-the-vm-series-firewall-in-aws">Bootstrap the VM-Series Firewall in AWS</a> &mdash; includes IAM role setup instructions for S3 bootstrap access.
-</div>
+<h4>Upload Files to the File Share</h4>
+<pre><code># Upload init-cfg.txt to the config directory
+az storage file upload \
+  --share-name bootstrap \
+  --source init-cfg.txt \
+  --path config/init-cfg.txt \
+  --account-name yourstorageaccount
 
-<h3>Step 5: Point the Instance to the Bucket</h3>
-<p>Set user data to:</p>
-<pre><code>vmseries-bootstrap-aws-s3bucket=your-bootstrap-bucket</code></pre>
+# Upload authcodes to the license directory
+az storage file upload \
+  --share-name bootstrap \
+  --source authcodes \
+  --path license/authcodes \
+  --account-name yourstorageaccount</code></pre>
+
+<div class="note"><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package">Prepare the Bootstrap Package</a></div>
+
+<h3>Step 4: Get the Storage Account Access Key</h3>
+<p>The VM-Series firewall needs the storage account access key to authenticate to the Azure File Share during bootstrap.</p>
+<pre><code># List storage account access keys
+az storage account keys list \
+  --resource-group your-bootstrap-rg \
+  --account-name yourstorageaccount \
+  --output table</code></pre>
+<p>Copy the value of <code>key1</code> &mdash; this is used as the <code>access-key</code> bootstrap parameter.</p>
+<div class="note"><strong>Alternative: Managed Identity</strong> &mdash; Instead of using an access key, you can assign a <strong>Managed Identity</strong> to the VM with the <strong>Storage File Data SMB Share Reader</strong> role on the storage account. However, for Azure File Share-based bootstrap, the access key method is the standard approach.</div>
+
+<h3>Step 5: Launch the Instance</h3>
+<p>Pass the storage account bootstrap parameters via custom data:</p>
+<pre><code>storage-account=YOUR-STORAGE-ACCOUNT;access-key=YOUR-ACCESS-KEY;file-share=YOUR-SHARE-NAME;share-directory=YOUR-SHARE-DIRECTORY</code></pre>
+
+<table>
+  <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
+  <tr><td><code>storage-account</code></td><td>Name of the Azure Storage account</td><td><code>yourstorageaccount</code></td></tr>
+  <tr><td><code>access-key</code></td><td>Storage account access key (from Step 4)</td><td><code>abc123...</code></td></tr>
+  <tr><td><code>file-share</code></td><td>Name of the Azure File Share</td><td><code>bootstrap</code></td></tr>
+  <tr><td><code>share-directory</code></td><td>Directory within the file share (use empty string or omit if files are at the root of the share)</td><td><em>(empty or subdirectory name)</em></td></tr>
+</table>
+
+<p><strong>Terraform example:</strong></p>
+<pre><code>custom_data = base64encode(
+  "storage-account=yourstorageaccount;access-key=YOUR-ACCESS-KEY;file-share=bootstrap;share-directory="
+)</code></pre>
+
+<p><strong>Azure CLI example:</strong></p>
+<pre><code>az vm create \
+  --resource-group your-rg \
+  --name fw-prod-01 \
+  --image paloaltonetworksgx:vmseries-flex:byol:latest \
+  --size Standard_D3_v2 \
+  --custom-data "storage-account=yourstorageaccount;access-key=YOUR-ACCESS-KEY;file-share=bootstrap;share-directory="</code></pre>
 
 <!-- ============================================================ -->
-<h2 id="method4">5. Method 4: S3 Full Bootstrap with bootstrap.xml</h2>
+<h2 id="method4">5. Method 4: Azure File Share Full Bootstrap with bootstrap.xml</h2>
 
 <div class="method-header method-standard">
   <strong>Zero-Touch Deployment</strong> <span class="badge badge-standard">Standard</span><br>
@@ -823,10 +792,10 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 
 <div class="note"><strong>Note:</strong> The <code>bootstrap.xml</code> is a full VM-Series configuration file &mdash; the firewall applies it on first boot, including interfaces, security policies, NAT rules, and routing. This method is generally <strong>not used</strong> when Panorama or Strata Cloud Manager are managing the firewalls, since those platforms push configuration after bootstrap.</div>
 
-<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface security group/NSG is locked down as tightly as possible).</div>
+<div class="warning"><strong>Internet Access:</strong> This method <strong>requires</strong> the firewall management interfaces to have direct internet access to reach <code>updates.paloaltonetworks.com</code> for licensing. This can be accomplished via a <strong>NAT gateway</strong> (preferred) or with a public IP on the management interface (not recommended &mdash; if a public IP is used, ensure the management interface NSG is locked down as tightly as possible).</div>
 
-<h3>Step 1: S3 Bucket Directory Structure</h3>
-<p>Same as Method 3. All five directories must exist. See <a href="#method3">Method 3 Step 1</a> for AWS CLI commands to create the bucket and directory structure.</p>
+<h3>Step 1: Azure File Share Directory Structure</h3>
+<p>Same as Method 3. All five directories must exist. See <a href="#method3">Method 3 Step 1</a> for Azure CLI commands to create the storage account, file share, and directory structure.</p>
 
 <h4>Directory and Required Files</h4>
 <table>
@@ -844,7 +813,7 @@ vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE</code></pre>
 <h3>Step 3: Create the authcodes File</h3>
 <p>Same as <a href="#method3">Method 3 Step 3</a>.</p>
 
-<h3>Step 4: Create an IAM Instance Profile</h3>
+<h3>Step 4: Get the Storage Account Access Key</h3>
 <p>Same as <a href="#method3">Method 3 Step 4</a>.</p>
 
 <h3>Step 5: Launch the Instance</h3>
@@ -879,16 +848,23 @@ curl -k "https://&lt;firewall-ip&gt;/api/?type=export&amp;category=configuration
 <div class="note"><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/create-the-bootstrapxml-file">Create the bootstrap.xml File</a></div>
 
 <h4>What to Review Before Using the Seed Config</h4>
-<div class="warning"><strong>Warning:</strong> When using a configuration from another firewall as a seed, the following values will almost certainly differ if the new firewall is in a different region, availability zone, or datacenter:
+<div class="warning"><strong>Warning:</strong> When using a configuration from another firewall as a seed, the following values will almost certainly differ if the new firewall is in a different region, availability zone, or resource group:
 <ul>
   <li><strong>Management interface IP address</strong> (<code>ip-address</code>, <code>netmask</code>, <code>default-gateway</code>) &mdash; these are environment-specific</li>
-  <li><strong>Default routes and gateway IPs</strong> &mdash; vary by VPC/subnet/VNET</li>
+  <li><strong>Default routes and gateway IPs</strong> &mdash; vary by VNet/subnet</li>
   <li><strong>Interface IP addresses</strong> &mdash; dataplane interface IPs tied to the specific subnet</li>
   <li><strong>DNS server addresses</strong> &mdash; may differ between environments</li>
   <li><strong>Hostname</strong> &mdash; should be unique per firewall</li>
   <li><strong>Zone and interface mappings</strong> &mdash; verify they match the new network topology</li>
 </ul>
-Review and update these values in the <code>bootstrap.xml</code> before placing it in the S3 bucket. Deploying with incorrect network values will result in an unreachable firewall.</div>
+Review and update these values in the <code>bootstrap.xml</code> before placing it in the Azure File Share. Deploying with incorrect network values will result in an unreachable firewall.</div>
+
+<h4>Upload bootstrap.xml to the File Share</h4>
+<pre><code>az storage file upload \
+  --share-name bootstrap \
+  --source bootstrap.xml \
+  --path config/bootstrap.xml \
+  --account-name yourstorageaccount</code></pre>
 
 <h3>Step 7: Add Software and Content Files (Optional)</h3>
 <p>If you need to boot the firewall with a specific PAN-OS version or content update:</p>
@@ -898,24 +874,38 @@ Review and update these values in the <code>bootstrap.xml</code> before placing 
   <li><strong>Plugins (optional):</strong> Place a single VM-Series plugin image in <code>plugins/</code> if needed.</li>
 </ul>
 
+<p>Upload files to the file share:</p>
+<pre><code># Upload a PAN-OS image to the software directory
+az storage file upload \
+  --share-name bootstrap \
+  --source PanOS_vm-11.1.4-h13 \
+  --path software/PanOS_vm-11.1.4-h13 \
+  --account-name yourstorageaccount
+
+# Upload a content update to the content directory
+az storage file upload \
+  --share-name bootstrap \
+  --source panupv2-all-contents-8776-8520 \
+  --path content/panupv2-all-contents-8776-8520 \
+  --account-name yourstorageaccount</code></pre>
+
 <!-- ============================================================ -->
 <h2 id="scm">6. SCM Bootstrap Variant</h2>
 
 <p>For PAN-OS 11.0 or higher, bootstrap the firewall to register with Strata Cloud Manager instead of on-premises Panorama.</p>
 
-<pre><code>bootstrap_options = {
-  mgmt-interface-swap                   = "enable"
-  panorama-server                       = "cloud"
-  dgname                                = "scm_folder_name"
-  dhcp-send-hostname                    = "yes"
-  dhcp-send-client-id                   = "yes"
-  dhcp-accept-server-hostname           = "yes"
-  dhcp-accept-server-domain             = "yes"
-  plugin-op-commands                    = "aws-gwlb-inspect:enable,aws-gwlb-overlay-routing:enable,advance-routing:enable"
-  vm-series-auto-registration-pin-id    = "&lt;YOUR-PIN-ID&gt;"
-  vm-series-auto-registration-pin-value = "&lt;YOUR-PIN-VALUE&gt;"
-  authcodes                             = "&lt;YOUR-AUTHCODE&gt;"
-}</code></pre>
+<pre><code>custom_data = base64encode(join(";", [
+  "panorama-server=cloud",
+  "dgname=scm_folder_name",
+  "dhcp-send-hostname=yes",
+  "dhcp-send-client-id=yes",
+  "dhcp-accept-server-hostname=yes",
+  "dhcp-accept-server-domain=yes",
+  "plugin-op-commands=advance-routing:enable",
+  "vm-series-auto-registration-pin-id=YOUR-PIN-ID-HERE",
+  "vm-series-auto-registration-pin-value=YOUR-PIN-VALUE-HERE",
+  "authcodes=D1234567",
+]))</code></pre>
 
 <div class="note">
   Key differences: <code>panorama-server</code> is set to <code>"cloud"</code> (literal string, not an IP). <code>dgname</code> maps to the SCM folder name. No <code>tplname</code>, <code>auth-key</code>, or <code>vm-auth-key</code>.
@@ -931,6 +921,8 @@ Review and update these values in the <code>bootstrap.xml</code> before placing 
   <tr><td><code>ip-address</code></td><td>Management IP (IPv4)</td><td>If static</td></tr>
   <tr><td><code>netmask</code></td><td>Subnet mask</td><td>If static</td></tr>
   <tr><td><code>default-gateway</code></td><td>Default gateway</td><td>If static</td></tr>
+  <tr><td><code>ipv6-address</code></td><td>Management IP (IPv6)</td><td>No</td></tr>
+  <tr><td><code>ipv6-default-gateway</code></td><td>IPv6 default gateway</td><td>No</td></tr>
   <tr><td><code>hostname</code></td><td>Firewall hostname</td><td>No</td></tr>
   <tr><td><code>dns-primary</code></td><td>Primary DNS server</td><td>No</td></tr>
   <tr><td><code>dns-secondary</code></td><td>Secondary DNS server</td><td>No</td></tr>
@@ -942,7 +934,6 @@ Review and update these values in the <code>bootstrap.xml</code> before placing 
   <tr><td><code>auth-key</code></td><td>Plugin-generated key</td><td>Method 1</td></tr>
   <tr><td><code>authcodes</code></td><td>License auth code</td><td>Methods 2-4</td></tr>
   <tr><td><code>plugin-op-commands</code></td><td>Comma-separated commands</td><td>Varies</td></tr>
-  <tr><td><code>mgmt-interface-swap</code></td><td><code>enable</code> for GWLB setups</td><td>No</td></tr>
   <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>Registration PIN ID (UUID)</td><td>Recommended</td></tr>
   <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>Registration PIN value (hex)</td><td>Recommended</td></tr>
   <tr><td><code>dhcp-send-hostname</code></td><td>Send hostname via DHCP</td><td>No</td></tr>
@@ -955,8 +946,6 @@ Review and update these values in the <code>bootstrap.xml</code> before placing 
 <table>
   <tr><th>Command</th><th>Purpose</th></tr>
   <tr><td><code>panorama-licensing-mode-on</code></td><td>Enable Panorama-based licensing (Method 1 only)</td></tr>
-  <tr><td><code>aws-gwlb-inspect:enable</code></td><td>AWS GWLB inspection mode</td></tr>
-  <tr><td><code>aws-gwlb-overlay-routing:enable</code></td><td>GWLB overlay routing</td></tr>
   <tr><td><code>advance-routing:enable</code></td><td>Advanced routing (PAN-OS 11.0+)</td></tr>
 </table>
 
@@ -973,8 +962,8 @@ Review and update these values in the <code>bootstrap.xml</code> before placing 
 <p>Obtained from the Palo Alto Networks Customer Support Portal under <strong>Assets &gt; VM-Series Auth Codes</strong>.</p>
 <table>
   <tr><th>Parameter</th><th>Format</th></tr>
-  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>UUID (e.g., <code>YOUR-PIN-ID-HERE</code>)</td></tr>
-  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>32-char hex string (e.g., <code>YOUR-PIN-VALUE-HERE</code>)</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>UUID (e.g., <code>81a75f2a-4de0-4f0e-959f-f31b5df06814</code>)</td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>32-char hex string (e.g., <code>7059943c5565454db6b83cdcd305f338</code>)</td></tr>
 </table>
 
 <!-- ============================================================ -->
@@ -1019,29 +1008,42 @@ debug logview component bts_details</code></pre>
 <h3>Common Bootstrap Errors</h3>
 <table>
   <tr><th>Error</th><th>Cause</th><th>Resolution</th></tr>
-  <tr><td><strong>Boot image error</strong></td><td>S3 bucket not found or IAM permissions wrong</td><td>Verify bucket exists and IAM role has <code>s3:GetObject</code> + <code>s3:ListBucket</code></td></tr>
-  <tr><td><strong>No bootstrap config file on external device</strong></td><td><code>init-cfg.txt</code> missing from <code>/config</code></td><td>Check directory structure; all 4 dirs must exist</td></tr>
-  <tr><td><strong>Bad or no parameters for mandatory networking</strong></td><td>Malformed <code>init-cfg.txt</code></td><td>Check for spaces around <code>=</code>, verify all required static IP fields</td></tr>
-  <tr><td><strong>Failed to install license key using authcode</strong></td><td>Invalid or expired auth code</td><td>Verify in the Customer Support Portal</td></tr>
-  <tr><td><strong>Failed content update commits</strong></td><td>Content version incompatible with PAN-OS</td><td>Use the minimum content version for target PAN-OS</td></tr>
+  <tr><td><strong>Boot image error</strong></td><td>No bootstrap media detected or critical read error</td><td>Verify the Azure File Share exists and access key or managed identity is correctly configured</td></tr>
+  <tr><td><strong>No bootstrap config file on external device</strong></td><td><code>init-cfg.txt</code> or <code>bootstrap.xml</code> missing from <code>/config</code></td><td>Check that files are in the correct directory path within the file share</td></tr>
+  <tr><td><strong>Bad or no parameters for mandatory networking</strong></td><td>Missing or malformed IP/netmask/gateway in <code>init-cfg.txt</code></td><td>Check for spaces around <code>=</code> signs; verify all required fields for <code>type=static</code></td></tr>
+  <tr><td><strong>Failed to install license key using authcode</strong></td><td>Invalid or expired auth code</td><td>Verify the auth code in the Customer Support Portal</td></tr>
+  <tr><td><strong>Failed content update commits</strong></td><td>Content version incompatible with PAN-OS version</td><td>Use the minimum content version required for the target PAN-OS</td></tr>
 </table>
 
 <h3>Firewall Stuck at 192.168.1.1</h3>
 <p>Bootstrap failed and the firewall reverted to factory defaults. Common causes:</p>
 <ul>
   <li><code>init-cfg.txt</code> has syntax errors (spaces around <code>=</code>)</li>
-  <li>S3 bucket unreachable (IAM, bucket policy, or network issue)</li>
-  <li>Required <code>type</code> parameter is missing</li>
+  <li>The Azure File Share is unreachable (incorrect access key, storage account name, or network issue)</li>
+  <li>Custom data was not passed correctly during VM creation</li>
+  <li>Required parameters are missing (e.g., <code>type</code> is not set)</li>
 </ul>
 
 <h3>General Troubleshooting Steps</h3>
 <ol>
   <li><strong>Read the bootstrap log:</strong> <code>debug logview component bts_details</code></li>
-  <li><strong>Test S3 access:</strong> Launch a test EC2 with the same IAM role, run <code>aws s3 ls s3://your-bucket/config/</code></li>
-  <li><strong>Validate init-cfg.txt:</strong> Check for BOM markers or Windows line endings with a hex editor</li>
-  <li><strong>Verify Panorama readiness:</strong> Device Group and Template Stack must exist before the firewall registers</li>
-  <li><strong>Check AWS system log:</strong> EC2 Console &gt; Instance &gt; Actions &gt; Monitor and troubleshoot &gt; Get system log</li>
-  <li><strong>Check VM auth key expiration:</strong> <code>request bootstrap vm-auth-key show</code></li>
+  <li><strong>Verify custom data:</strong> In the Azure Portal, navigate to the VM and check <strong>Settings &gt; Extensions + applications</strong> or review the custom data under <strong>Export template</strong> to confirm the bootstrap string was passed correctly.</li>
+  <li><strong>Verify Azure File Share access:</strong> Manually test access from the Azure CLI:
+    <pre><code>az storage file list \
+  --share-name bootstrap \
+  --account-name yourstorageaccount \
+  --output table</code></pre>
+  </li>
+  <li><strong>Check the storage account access key:</strong> Ensure the access key in the custom data matches the current key. Keys can be rotated, which invalidates previously used keys:
+    <pre><code>az storage account keys list \
+  --resource-group your-bootstrap-rg \
+  --account-name yourstorageaccount \
+  --output table</code></pre>
+  </li>
+  <li><strong>Validate init-cfg.txt:</strong> No spaces around <code>=</code>, no trailing whitespace, no BOM characters. Use a plain text editor.</li>
+  <li><strong>Verify network connectivity:</strong> Ensure the management subnet has a route to Panorama and/or the internet (for licensing).</li>
+  <li><strong>Check Panorama readiness:</strong> Device Group and Template Stack must exist before the firewall registers. Verify the VM auth key has not expired.</li>
+  <li><strong>Review boot diagnostics:</strong> In the Azure Portal, navigate to the VM and check <strong>Help &gt; Boot diagnostics</strong> for serial console output.</li>
 </ol>
 
 <h3 id="plugin-ip-tag-issues">Plugin IP-Tag Issues</h3>
@@ -1067,10 +1069,10 @@ debug logview component bts_details</code></pre>
   <h3>Quick Reference: Which Method?</h3>
   <table>
     <tr><th>Scenario</th><th>Method</th></tr>
-    <tr><td>Auto-scaling, dynamic environments</td><td>Method 1 (Panorama licensing plugin)</td></tr>
-    <tr><td>One-off deployment, quick setup</td><td>Method 2 (User data with vm-auth-key + authcode)</td></tr>
-    <tr><td>Structured files, no software bundling</td><td>Method 3 (S3 bucket basic bootstrap with init-cfg and authcode)</td></tr>
-    <tr><td>Air-gapped or fully self-contained</td><td>Method 4 (S3 full bootstrap with bootstrap.xml)</td></tr>
+    <tr><td>VM Scale Sets, dynamic environments</td><td>Method 1 (Panorama licensing plugin)</td></tr>
+    <tr><td>One-off deployment, quick setup</td><td>Method 2 (Custom data with vm-auth-key + authcode)</td></tr>
+    <tr><td>Structured files, no software bundling</td><td>Method 3 (Azure File Share basic bootstrap with init-cfg and authcode)</td></tr>
+    <tr><td>Air-gapped or fully self-contained</td><td>Method 4 (Azure File Share full bootstrap with bootstrap.xml)</td></tr>
     <tr><td>Strata Cloud Manager managed</td><td>SCM variant</td></tr>
   </table>
 </div>
