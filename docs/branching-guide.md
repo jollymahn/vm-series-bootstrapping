@@ -512,10 +512,23 @@ s3://your-bootstrap-bucket/
   content/          (empty -- required directory)
   license/
     authcodes
+  plugins/          (empty -- required directory)
   software/         (empty -- required directory)
 ```
 
-All four directories must exist even if empty.
+All five directories (`config/`, `content/`, `license/`, `plugins/`, `software/`) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.
+
+> **Palo Alto Docs:** [Bootstrap the VM-Series Firewall in AWS](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/bootstrap-the-vm-series-firewall-in-aws)
+>
+> **Palo Alto Docs:** [Prepare the Bootstrap Package](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package)
+
+| Directory | Purpose | Contents for This Method |
+|---|---|---|
+| `config/` | Configuration files | `init-cfg.txt` (required) |
+| `content/` | Content update files | Empty -- firewall will download updates after bootstrap |
+| `license/` | License auth codes | `authcodes` file with one auth code per line |
+| `plugins/` | VM-Series plugin files | Empty -- not needed for this method |
+| `software/` | PAN-OS image files | Empty -- firewall uses the pre-installed version |
 
 ### Create init-cfg.txt
 
@@ -534,6 +547,26 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338
 
 **Syntax rules:** No spaces around `=`. One parameter per line. Use a plain text editor (no rich text).
 
+#### Required Parameters
+
+| Parameter | Description | Example |
+|---|---|---|
+| `type` | IP assignment method | `dhcp` or `static` |
+| `panorama-server` | Primary Panorama IP | `10.255.247.51` |
+| `tplname` | Template Stack name on Panorama (**not** a Template) | `STK-COMBINED-AZ-A` |
+| `dgname` | Device Group name on Panorama | `DG-COMBINED` |
+| `vm-auth-key` | VM auth key generated on Panorama | `755036225328715` |
+
+#### Optional Parameters
+
+| Parameter | Description | Example |
+|---|---|---|
+| `panorama-server-2` | Secondary Panorama IP (HA pair) | `10.255.247.151` |
+| `hostname` | Desired firewall hostname | `fw-prod-01` |
+| `dns-primary` | Primary DNS server | `169.254.169.253` |
+| `vm-series-auto-registration-pin-id` | PIN ID for device certificate auto-registration | `81a75f2a-...` |
+| `vm-series-auto-registration-pin-value` | PIN value for device certificate auto-registration | `7059943c...` |
+
 ### Create the authcodes File
 
 Place in `/license/authcodes`:
@@ -548,7 +581,7 @@ D1234567
 
 ### Create IAM Instance Profile
 
-The EC2 instance needs S3 read access:
+The EC2 instance needs an IAM instance profile with a role that grants read access to the S3 bootstrap bucket. Without this, the firewall cannot read the bootstrap files at launch.
 
 ```json
 {
@@ -563,6 +596,10 @@ The EC2 instance needs S3 read access:
   }]
 }
 ```
+
+> **AWS Docs:** [IAM Instance Profiles for EC2](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html)
+>
+> **Palo Alto Docs:** [Bootstrap the VM-Series Firewall in AWS](https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/bootstrap-the-vm-series-firewall-in-aws) -- includes IAM role setup instructions for S3 bootstrap access.
 
 ### Point the Instance to the Bucket
 

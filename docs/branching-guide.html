@@ -798,8 +798,23 @@ az vm image list --publisher paloaltonetworksgx --offer vmseries-flex --sku byol
   content/          (empty -- required directory)
   license/
     authcodes
+  plugins/          (empty -- required directory)
   software/         (empty -- required directory)</code></pre>
-<p>All four directories must exist, even if empty.</p>
+<p>All five directories (<code>config/</code>, <code>content/</code>, <code>license/</code>, <code>plugins/</code>, <code>software/</code>) must exist, even if empty. The firewall checks for this structure during bootstrap and will fail if any directory is missing.</p>
+
+<div class="note">
+  <strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/bootstrap-the-vm-series-firewall-in-aws">Bootstrap the VM-Series Firewall in AWS</a><br>
+  <strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package">Prepare the Bootstrap Package</a>
+</div>
+
+<table>
+  <tr><th>Directory</th><th>Purpose</th><th>Contents for This Method</th></tr>
+  <tr><td><code>config/</code></td><td>Configuration files</td><td><code>init-cfg.txt</code> (required)</td></tr>
+  <tr><td><code>content/</code></td><td>Content update files</td><td>Empty &mdash; firewall will download updates after bootstrap</td></tr>
+  <tr><td><code>license/</code></td><td>License auth codes</td><td><code>authcodes</code> file with one auth code per line</td></tr>
+  <tr><td><code>plugins/</code></td><td>VM-Series plugin files</td><td>Empty &mdash; not needed for this method</td></tr>
+  <tr><td><code>software/</code></td><td>PAN-OS image files</td><td>Empty &mdash; firewall uses the pre-installed version</td></tr>
+</table>
 
 <h3>Step 2: Create init-cfg.txt</h3>
 <pre><code>type=dhcp
@@ -815,6 +830,26 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></p
 
 <div class="warning"><strong>Syntax:</strong> No spaces around <code>=</code>. One parameter per line. Plain text editor only (no BOM, no rich text).</div>
 
+<h4>Required Parameters</h4>
+<table>
+  <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
+  <tr><td><code>type</code></td><td>IP assignment method</td><td><code>dhcp</code> or <code>static</code></td></tr>
+  <tr><td><code>panorama-server</code></td><td>Primary Panorama IP</td><td><code>10.255.247.51</code></td></tr>
+  <tr><td><code>tplname</code></td><td>Template Stack name on Panorama (<strong>not</strong> a Template)</td><td><code>STK-COMBINED-AZ-A</code></td></tr>
+  <tr><td><code>dgname</code></td><td>Device Group name on Panorama</td><td><code>DG-COMBINED</code></td></tr>
+  <tr><td><code>vm-auth-key</code></td><td>VM auth key generated on Panorama</td><td><code>755036225328715</code></td></tr>
+</table>
+
+<h4>Optional Parameters</h4>
+<table>
+  <tr><th>Parameter</th><th>Description</th><th>Example</th></tr>
+  <tr><td><code>panorama-server-2</code></td><td>Secondary Panorama IP (HA pair)</td><td><code>10.255.247.151</code></td></tr>
+  <tr><td><code>hostname</code></td><td>Desired firewall hostname</td><td><code>fw-prod-01</code></td></tr>
+  <tr><td><code>dns-primary</code></td><td>Primary DNS server</td><td><code>169.254.169.253</code></td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-id</code></td><td>PIN ID for device certificate auto-registration</td><td><code>81a75f2a-...</code></td></tr>
+  <tr><td><code>vm-series-auto-registration-pin-value</code></td><td>PIN value for device certificate auto-registration</td><td><code>7059943c...</code></td></tr>
+</table>
+
 <h3>Step 3: Create the authcodes File</h3>
 <p>Place in <code>/license/authcodes</code>:</p>
 <div class="warning"><strong>Important:</strong> The file is named <code>authcodes</code> with <strong>no file extension</strong> &mdash; not <code>authcodes.txt</code>, not <code>authcodes.key</code>. The firewall expects this exact filename. The file must be plain text with no trailing whitespace or blank lines.</div>
@@ -822,6 +857,7 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></p
 <p><strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/prepare-the-bootstrap-package">Prepare the Bootstrap Package</a></p>
 
 <h3>Step 4: Create an IAM Instance Profile</h3>
+<p>The EC2 instance needs an IAM instance profile with a role that grants read access to the S3 bootstrap bucket. Without this, the firewall cannot read the bootstrap files at launch.</p>
 <pre><code>{
   "Version": "2012-10-17",
   "Statement": [{
@@ -833,6 +869,10 @@ vm-series-auto-registration-pin-value=7059943c5565454db6b83cdcd305f338</code></p
     ]
   }]
 }</code></pre>
+<div class="note">
+  <strong>AWS Docs:</strong> <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2_instance-profiles.html">IAM Instance Profiles for EC2</a><br>
+  <strong>Palo Alto Docs:</strong> <a href="https://docs.paloaltonetworks.com/vm-series/11-1/vm-series-deployment/bootstrap-the-vm-series-firewall/bootstrap-the-vm-series-firewall-in-aws">Bootstrap the VM-Series Firewall in AWS</a> &mdash; includes IAM role setup instructions for S3 bootstrap access.
+</div>
 
 <h3>Step 5: Launch the Instance</h3>
 <p>Set EC2 user data to:</p>
